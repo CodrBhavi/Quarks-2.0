@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import { BarChart3, Code2, Globe2, SlidersHorizontal } from 'lucide-react';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
 import { GatePalette } from '@/components/editor/GatePalette';
@@ -11,6 +13,8 @@ import { SelectionInspector } from '@/components/editor/SelectionInspector';
 import { QSpherePanel } from '@/components/editor/QSpherePanel';
 import { ShortcutSheet } from '@/components/editor/ShortcutSheet';
 import { GuidedTour } from '@/components/onboarding/GuidedTour';
+import type { QuarksPreferences } from '@/lib/quarks/preferences';
+import { SPRING_SNAPPY } from '@/lib/quarks/motion';
 import { simulateCircuit } from '@/services/simulation/SimulationAdapter';
 import { buildCircuitExportRows, downloadSvgGraphic } from '@/services/storage/circuitFiles';
 import {
@@ -55,6 +59,8 @@ interface EditorPageProps {
   notify: (message: string, kind?: 'info' | 'success' | 'error') => void;
   onRunRecorded: () => void;
   resolvedTheme: 'light' | 'dark';
+  preferences: QuarksPreferences;
+  onUpdatePreferences: (patch: Partial<QuarksPreferences>) => void;
 }
 
 type BottomTab = 'results' | 'code' | 'inspector' | 'qsphere';
@@ -67,11 +73,20 @@ export function EditorPage({
   notify,
   onRunRecorded,
   resolvedTheme,
+  preferences,
+  onUpdatePreferences,
 }: EditorPageProps) {
   const [editorLocation] = useLocation();
   const [selected, setSelected] = useState<string | null>(null);
   const [armed, setArmed] = useState<GateKind | null>(null);
   const [focusMode, setFocusMode] = useState(false);
+  const [leftCollapsed, setLeftCollapsed] = useState(() => {
+    try { return localStorage.getItem('quarks.panel.left') === 'collapsed'; } catch { return false; }
+  });
+  const [rightCollapsed, setRightCollapsed] = useState(() => {
+    try { return localStorage.getItem('quarks.panel.right') === 'collapsed'; } catch { return false; }
+  });
+  const [pinnedState, setPinnedState] = useState<string | null>(null);
   const [codeTab, setCodeTab] = useState<'qasm' | 'python'>('qasm');
   const [resultTab, setResultTab] = useState<'statevector' | 'histogram'>('statevector');
   const [bottomTab, setBottomTab] = useState<BottomTab>('results');
@@ -93,6 +108,13 @@ export function EditorPage({
       return false;
     }
   });
+
+  useEffect(() => {
+    try { localStorage.setItem('quarks.panel.left', leftCollapsed ? 'collapsed' : 'open'); } catch { /* ignore */ }
+  }, [leftCollapsed]);
+  useEffect(() => {
+    try { localStorage.setItem('quarks.panel.right', rightCollapsed ? 'collapsed' : 'open'); } catch { /* ignore */ }
+  }, [rightCollapsed]);
 
   const diagramRef = useRef<SVGSVGElement>(null);
   const loadedQuery = useRef('');
@@ -274,8 +296,15 @@ export function EditorPage({
 
   const deleteSelected = () => {
     if (!selectedGate) return;
+    const removedKind = selectedGate.kind;
     snapshot({ ...active, gates: active.gates.filter((g) => g.id !== selected) });
     setSelected(null);
+    toast(`${removedKind} gate removed`, {
+      action: {
+        label: 'Undo',
+        onClick: () => undo(),
+      },
+    });
   };
 
   const duplicateSelected = () => {
@@ -332,6 +361,12 @@ export function EditorPage({
       if (event.key === '?' && !event.metaKey && !event.ctrlKey) {
         event.preventDefault();
         setShortcutsOpen((v) => !v);
+      } else if (event.key === '[' && !event.metaKey && !event.ctrlKey) {
+        event.preventDefault();
+        setLeftCollapsed((v) => !v);
+      } else if (event.key === ']' && !event.metaKey && !event.ctrlKey) {
+        event.preventDefault();
+        setRightCollapsed((v) => !v);
       } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
         saveDraft();
@@ -548,12 +583,17 @@ export function EditorPage({
         focusMode={focusMode}
         onToggleFocus={() => setFocusMode((f) => !f)}
         onStartTour={() => setTourOpen(true)}
+        leftCollapsed={leftCollapsed}
+        rightCollapsed={rightCollapsed}
+        onToggleLeft={() => setLeftCollapsed((v) => !v)}
+        onToggleRight={() => setRightCollapsed((v) => !v)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
       />
 
       {/* Desktop Resizable IDE Layout */}
       <div className="hidden lg:flex flex-1 min-h-0">
-        <ResizablePanelGroup direction="horizontal" autoSaveId="quarks-editor-h-v1">
-          {!focusMode && (
+        <ResizablePanelGroup direction="horizontal" autoSaveId="quarks-editor-h-v2">
+          {!focusMode && !leftCollapsed && (
             <>
               <ResizablePanel defaultSize={18} minSize={14} maxSize={28}>
                 <GatePalette armed={armed} onArm={setArmed} />
@@ -564,7 +604,7 @@ export function EditorPage({
 
           {/* Center: Circuit Canvas + Simulation Results */}
           <ResizablePanel defaultSize={focusMode ? 100 : 54} minSize={36}>
-            <ResizablePanelGroup direction="vertical" autoSaveId="quarks-editor-v-v1">
+            <ResizablePanelGroup direction="vertical" autoSaveId="quarks-editor-v-v2">
               <ResizablePanel defaultSize={54} minSize={30}>
                 <CircuitCanvas
                   active={active}
@@ -574,6 +614,7 @@ export function EditorPage({
                   simulationMode={simulation}
                   stepIndex={stepIndex}
                   savedStatus={savedStatus}
+                  showGrid={preferences.showGrid}
                   diagramRef={diagramRef}
                   onSelectGate={handleSelectGate}
                   onPlaceGate={pushGate}
@@ -608,6 +649,7 @@ export function EditorPage({
                   <SimulationResultsPanel
                     result={simulationResult}
                     simulationMode={simulation}
+                    isOutdated={isAutoUpdating}
                     stepIndex={stepIndex}
                     gateCount={active.gates.length}
                     shots={shots}
@@ -618,40 +660,52 @@ export function EditorPage({
                     simulationError={simulationError}
                     onRun={() => void runSimulation()}
                     notify={notify}
+                    preferences={preferences}
+                    onUpdatePreferences={onUpdatePreferences}
+                    pinnedState={pinnedState}
+                    onPinState={setPinnedState}
                   />
                 </div>
               </ResizablePanel>
             </ResizablePanelGroup>
           </ResizablePanel>
 
-          {!focusMode && (
+          {!focusMode && !rightCollapsed && (
             <>
               <ResizableHandle withHandle />
               {/* Right Panel: Tabbed Inspector / Code / QSphere */}
               <ResizablePanel defaultSize={28} minSize={20} maxSize={42}>
                 <aside className="flex h-full flex-col border-l border-border bg-card/60">
-                  <div className="flex items-center border-b border-border px-2 py-1.5 gap-1" role="tablist">
+                  <div className="relative flex items-center border-b border-border px-2 py-1.5 gap-1" role="tablist">
                     {[
                       { id: 'inspector' as const, label: 'Inspector', icon: SlidersHorizontal },
                       { id: 'code' as const, label: 'Code', icon: Code2 },
                       { id: 'qsphere' as const, label: 'QSphere', icon: Globe2 },
-                    ].map(({ id, label, icon: Icon }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        role="tab"
-                        aria-selected={rightTab === id}
-                        onClick={() => setRightTab(id)}
-                        className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors ${
-                          rightTab === id
-                            ? 'bg-primary/14 text-primary border border-primary/25'
-                            : 'text-muted-foreground hover:bg-secondary hover:text-foreground border border-transparent'
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                        <span>{label}</span>
-                      </button>
-                    ))}
+                    ].map(({ id, label, icon: Icon }) => {
+                      const isActive = rightTab === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          onClick={() => setRightTab(id)}
+                          className={`relative z-10 flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors ${
+                            isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="right-panel-tab-pill"
+                              transition={SPRING_SNAPPY}
+                              className="absolute inset-0 -z-10 rounded-lg bg-secondary border border-border"
+                            />
+                          )}
+                          <Icon className="h-3.5 w-3.5" />
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
 
                   <div className="flex-1 min-h-0 overflow-hidden">
@@ -677,7 +731,13 @@ export function EditorPage({
                       />
                     )}
                     {rightTab === 'qsphere' && (
-                      <QSpherePanel result={simulationResult} stepIndex={stepIndex} qubits={active.qubits} />
+                      <QSpherePanel
+                        result={simulationResult}
+                        stepIndex={stepIndex}
+                        qubits={active.qubits}
+                        pinnedState={pinnedState}
+                        onPinState={setPinnedState}
+                      />
                     )}
                   </div>
                 </aside>
@@ -757,6 +817,7 @@ export function EditorPage({
             <SimulationResultsPanel
               result={simulationResult}
               simulationMode={simulation}
+              isOutdated={isAutoUpdating}
               stepIndex={stepIndex}
               gateCount={active.gates.length}
               shots={shots}
@@ -767,6 +828,10 @@ export function EditorPage({
               simulationError={simulationError}
               onRun={() => void runSimulation()}
               notify={notify}
+              preferences={preferences}
+              onUpdatePreferences={onUpdatePreferences}
+              pinnedState={pinnedState}
+              onPinState={setPinnedState}
             />
           )}
           {bottomTab === 'inspector' && (

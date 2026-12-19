@@ -8,9 +8,11 @@ interface QSpherePanelProps {
   result: SimulationResult | null;
   stepIndex: number;
   qubits: number;
+  pinnedState?: string | null;
+  onPinState?: (bitstring: string | null) => void;
 }
 
-export function QSpherePanel({ result, stepIndex, qubits }: QSpherePanelProps) {
+export function QSpherePanel({ result, stepIndex, qubits, pinnedState = null, onPinState }: QSpherePanelProps) {
   const snapshot =
     result?.snapshots.find((item) => item.gateIndex === stepIndex) ??
     result?.snapshots.find((item) => item.gateIndex === -1) ??
@@ -110,14 +112,22 @@ export function QSpherePanel({ result, stepIndex, qubits }: QSpherePanelProps) {
             const amp = state.amplitude ?? { re: 0, im: 0 };
             const phase = Math.atan2(amp.im, amp.re);
             const pct = ((phase + Math.PI) / (2 * Math.PI)) * 100;
+            const isPinned = pinnedState === state.bitstring;
             return (
               <div
                 key={state.bitstring}
-                className={`flex items-center justify-between gap-2 px-3 py-1.5 font-mono text-[11px] ${
-                  state.probability > 1e-9 ? 'bg-card/60' : 'opacity-45'
+                onClick={() => onPinState?.(isPinned ? null : state.bitstring)}
+                className={`flex items-center justify-between gap-2 px-3 py-1.5 font-mono text-[11px] cursor-pointer transition-colors ${
+                  isPinned
+                    ? 'bg-[#FF5A36]/14 text-foreground'
+                    : state.probability > 1e-9
+                      ? 'bg-card/60 hover:bg-secondary/50'
+                      : 'opacity-45'
                 }`}
               >
-                <span className="font-semibold text-primary w-16 shrink-0">|{state.bitstring}⟩</span>
+                <span className={`font-semibold w-16 shrink-0 ${isPinned ? 'text-[#FF5A36]' : 'text-foreground'}`}>
+                  |{state.bitstring}⟩
+                </span>
                 <span className="text-muted-foreground truncate">
                   {amp.re.toFixed(2)} {amp.im < 0 ? '−' : '+'} {Math.abs(amp.im).toFixed(2)}i
                 </span>

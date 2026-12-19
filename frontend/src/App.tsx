@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
 import { Toaster as SonnerToaster, toast } from 'sonner';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
@@ -16,6 +17,11 @@ import { PolicyPage } from '@/pages/PolicyPage';
 import NotFound from '@/pages/not-found';
 import { createBernsteinVaziraniCircuit } from '@/features/circuit/bernsteinVazirani';
 import { MAX_QUBITS } from '@/features/circuit/model';
+import {
+  loadPreferences,
+  savePreferences,
+  type QuarksPreferences,
+} from '@/lib/quarks/preferences';
 import {
   DRAFT_KEY,
   RUN_COUNT_KEY,
@@ -72,7 +78,20 @@ function useQuarksTheme() {
 
 function QuarksRouter() {
   const { theme, setTheme, resolved } = useQuarksTheme();
+  const [preferences, setPreferences] = useState<QuarksPreferences>(loadPreferences);
   const [circuits, updateCircuits] = useState<Circuit[]>(loadCircuits);
+
+  const updatePreferences = useCallback((patch: Partial<QuarksPreferences>) => {
+    setPreferences((prev) => {
+      const next = { ...prev, ...patch };
+      savePreferences(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('reduce-motion', preferences.reduceMotion);
+  }, [preferences.reduceMotion]);
   const [runCount, setRunCount] = useState(() => {
     try {
       const count = Number(localStorage.getItem(RUN_COUNT_KEY));
@@ -173,7 +192,7 @@ function QuarksRouter() {
   const currentTitle = pageTitles[location.split('?')[0]] ?? 'QUARKS';
 
   return (
-    <>
+    <MotionConfig reducedMotion={preferences.reduceMotion ? 'always' : 'user'}>
       <AppShell theme={theme} onTheme={setTheme} title={currentTitle}>
         <Switch>
           <Route path="/">
@@ -193,6 +212,8 @@ function QuarksRouter() {
               notify={notify}
               onRunRecorded={recordRun}
               resolvedTheme={resolved}
+              preferences={preferences}
+              onUpdatePreferences={updatePreferences}
             />
           </Route>
           <Route path="/circuits">
@@ -216,6 +237,8 @@ function QuarksRouter() {
               notify={notify}
               circuits={circuits}
               onClear={clearLocalData}
+              preferences={preferences}
+              onUpdatePreferences={updatePreferences}
             />
           </Route>
           <Route path="/about">
@@ -231,7 +254,7 @@ function QuarksRouter() {
         </Switch>
       </AppShell>
       <SonnerToaster theme={resolved} position="bottom-right" richColors closeButton />
-    </>
+    </MotionConfig>
   );
 }
 

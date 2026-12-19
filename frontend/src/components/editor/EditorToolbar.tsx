@@ -6,8 +6,13 @@ import {
   FilePlus2,
   FolderOpen,
   Image as ImageIcon,
+  Keyboard,
   Maximize2,
   Minimize2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   Redo2,
   RotateCcw,
@@ -51,6 +56,11 @@ interface EditorToolbarProps {
   focusMode: boolean;
   onToggleFocus: () => void;
   onStartTour: () => void;
+  leftCollapsed?: boolean;
+  rightCollapsed?: boolean;
+  onToggleLeft?: () => void;
+  onToggleRight?: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 export function EditorToolbar({
@@ -77,6 +87,11 @@ export function EditorToolbar({
   focusMode,
   onToggleFocus,
   onStartTour,
+  leftCollapsed = false,
+  rightCollapsed = false,
+  onToggleLeft,
+  onToggleRight,
+  onOpenShortcuts,
 }: EditorToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -202,6 +217,57 @@ export function EditorToolbar({
       <div className="flex-1" />
 
       {/* Auxiliary workspace controls */}
+      <div className="hidden lg:flex items-center gap-0.5">
+        {onToggleLeft && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground"
+                onClick={onToggleLeft}
+                aria-label="Toggle gate library"
+              >
+                {leftCollapsed ? <PanelLeftOpen className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Toggle Gate Library ([)</TooltipContent>
+          </Tooltip>
+        )}
+        {onToggleRight && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground"
+                onClick={onToggleRight}
+                aria-label="Toggle inspector panel"
+              >
+                {rightCollapsed ? <PanelRightOpen className="h-3.5 w-3.5" /> : <PanelRightClose className="h-3.5 w-3.5" />}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Toggle Inspector / Code (])</TooltipContent>
+          </Tooltip>
+        )}
+        {onOpenShortcuts && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground"
+                onClick={onOpenShortcuts}
+                aria-label="Keyboard shortcuts"
+              >
+                <Keyboard className="h-3.5 w-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Shortcuts (?)</TooltipContent>
+          </Tooltip>
+        )}
+      </div>
+
       <div className="hidden sm:flex items-center gap-1">
         <Tooltip>
           <TooltipTrigger asChild>
@@ -302,16 +368,16 @@ export function EditorToolbar({
           <TooltipContent>Reset simulation view</TooltipContent>
         </Tooltip>
 
-        <Button
-          size="sm"
+        <button
+          type="button"
           onClick={onRun}
           disabled={isRunning}
           data-testid="button-run-circuit"
-          className="ml-1 h-8 gap-1.5 bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
+          className="btn-c2-primary ml-1 inline-flex h-8 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition-transform active:scale-[0.97] disabled:opacity-60"
         >
-          <Play className="h-3.5 w-3.5 fill-current" />
+          <Play className="h-3 w-3 fill-current" />
           {isRunning ? 'Running…' : isAutoUpdating ? 'Updating…' : 'Run'}
-        </Button>
+        </button>
       </div>
     </div>
   );

@@ -24,10 +24,7 @@
   --color-accent-foreground: hsl(var(--accent-foreground));
   --color-destructive: hsl(var(--destructive));
   --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-cyan: #65D5E8;
-  --color-violet: #A78BFA;
-  --color-navy: #101827;
-  --color-slate-surface: #202D40;
+  --color-vermilion: #FF5A36;
   --font-sans: var(--app-font-sans);
   --font-mono: var(--app-font-mono);
   --radius-sm: calc(var(--radius) - 4px);
@@ -38,74 +35,73 @@
 
 :root {
   color-scheme: light;
-  --background: 216 33% 97%;
-  --foreground: 222 47% 11%;
+  /* C2 Light: Monochrome + Vermilion */
+  --background: 0 0% 97%;
+  --foreground: 0 0% 4%;
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
+  --card-foreground: 0 0% 4%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --primary: 192 78% 36%;
+  --popover-foreground: 0 0% 4%;
+  /* Vermilion accent #E04322 */
+  --primary: 11 76% 51%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 215 28% 93%;
-  --secondary-foreground: 222 39% 19%;
-  --muted: 214 32% 94%;
-  --muted-foreground: 215 16% 42%;
-  --accent: 256 75% 58%;
+  --secondary: 0 0% 94%;
+  --secondary-foreground: 0 0% 12%;
+  --muted: 0 0% 93%;
+  --muted-foreground: 0 0% 40%;
+  --accent: 11 76% 51%;
   --accent-foreground: 0 0% 100%;
-  --destructive: 0 72% 51%;
+  --destructive: 0 72% 48%;
   --destructive-foreground: 0 0% 100%;
-  --border: 214 26% 86%;
-  --input: 214 26% 86%;
-  --ring: 192 78% 40%;
-  --surface-elevated: 216 33% 99%;
-  --chart-grid: rgba(100, 116, 139, 0.22);
-  --chart-label: #475569;
-  --canvas-wire: #64748b;
-  --canvas-classical: #0891b2;
-  --canvas-grid: rgba(148, 163, 184, 0.2);
+  --border: 0 0% 89%;
+  --input: 0 0% 88%;
+  --ring: 11 76% 51%;
+  --surface-hairline: rgba(0, 0, 0, 0.08);
+  --chart-grid: rgba(0, 0, 0, 0.08);
+  --chart-label: #525252;
+  --canvas-wire: #a3a3a3;
+  --canvas-classical: #ff5a36;
+  --canvas-grid: rgba(0, 0, 0, 0.045);
   --app-font-sans: 'Manrope Variable', 'Manrope', system-ui, -apple-system, sans-serif;
   --app-font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
-  --radius: 0.65rem;
+  --radius: 0.75rem;
 }
 
 .dark {
   color-scheme: dark;
-  /* Midnight navy #101827 */
-  --background: 219 41% 11%;
-  --foreground: 213 31% 92%;
-  /* Subtle elevated card #162032 */
-  --card: 219 39% 14%;
-  --card-foreground: 213 31% 92%;
-  --popover: 216 36% 16%;
-  --popover-foreground: 213 31% 92%;
-  /* Quantum cyan #65D5E8 */
-  --primary: 189 74% 65%;
-  --primary-foreground: 219 45% 9%;
-  /* Slate blue #202D40 */
-  --secondary: 216 33% 19%;
-  --secondary-foreground: 213 31% 90%;
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 18% 64%;
-  /* Quantum violet #A78BFA */
-  --accent: 255 92% 76%;
-  --accent-foreground: 222 47% 11%;
-  --destructive: 0 72% 62%;
+  /* C2 Dark: Monochrome #0A0A0A / #141414 + Vermilion #FF5A36 */
+  --background: 0 0% 4%;
+  --foreground: 0 0% 98%;
+  --card: 0 0% 8%;
+  --card-foreground: 0 0% 98%;
+  --popover: 0 0% 10%;
+  --popover-foreground: 0 0% 98%;
+  /* Single accent: Vermilion #FF5A36 */
+  --primary: 11 100% 61%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 12%;
+  --secondary-foreground: 0 0% 83%;
+  --muted: 0 0% 11%;
+  --muted-foreground: 0 0% 64%;
+  --accent: 11 100% 61%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 72% 58%;
   --destructive-foreground: 0 0% 100%;
-  --border: 216 28% 23%;
-  --input: 216 28% 23%;
-  --ring: 189 74% 65%;
-  --surface-elevated: 216 33% 19%;
-  --chart-grid: rgba(148, 163, 184, 0.14);
-  --chart-label: #94a3b8;
-  --canvas-wire: #475569;
-  --canvas-classical: #65D5E8;
-  --canvas-grid: rgba(101, 213, 232, 0.06);
+  --border: 0 0% 16%;
+  --input: 0 0% 16%;
+  --ring: 11 100% 61%;
+  --surface-hairline: rgba(255, 255, 255, 0.08);
+  --chart-grid: rgba(255, 255, 255, 0.07);
+  --chart-label: #a3a3a3;
+  --canvas-wire: #3a3a3a;
+  --canvas-classical: #ff5a36;
+  --canvas-grid: rgba(255, 255, 255, 0.04);
 }
 
 @layer base {
   * {
     box-sizing: border-box;
-    border-color: hsl(var(--border));
+    border-color: var(--surface-hairline);
   }
 
   html {
@@ -135,7 +131,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid hsl(var(--ring));
+    outline: 2px solid #FF5A36;
     outline-offset: 2px;
   }
 }
@@ -144,20 +140,40 @@
   font-family: var(--app-font-mono);
 }
 
-/* Subtle custom scrollbars */
+/* Primary monochrome button helper (solid near-white on dark, near-black on light) */
+.btn-c2-primary {
+  background-color: #0a0a0a;
+  color: #fafafa;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.btn-c2-primary:hover {
+  background-color: #1f1f1f;
+}
+.dark .btn-c2-primary {
+  background-color: #fafafa;
+  color: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.dark .btn-c2-primary:hover {
+  background-color: #e5e5e5;
+}
+
+/* Minimal custom scrollbars */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
+  background: var(--surface-hairline);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.5);
+  background: hsl(var(--muted-foreground) / 0.45);
 }
 
 /* Circuit Canvas SVG styling */
@@ -177,7 +193,7 @@
   stroke: var(--canvas-classical);
   stroke-width: 1.15;
   stroke-dasharray: 5 4;
-  opacity: 0.72;
+  opacity: 0.65;
 }
 
 .circuit-wire-label {
@@ -186,19 +202,19 @@
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: fill 150ms ease;
+  transition: fill 140ms ease;
 }
 .circuit-wire-label:hover {
-  fill: hsl(var(--primary));
+  fill: #FF5A36;
 }
 
 .circuit-gate-group {
   cursor: pointer;
-  transition: transform 120ms ease;
+  transition: opacity 120ms ease;
 }
 
 .circuit-gate-group:hover .circuit-gate-box {
-  filter: brightness(1.1);
+  filter: brightness(1.12);
 }
 
 .circuit-gate-annotation {
@@ -218,7 +234,7 @@
   pointer-events: none;
 }
 
-/* QSphere component classes (preserving QSphere.tsx DOM structure) */
+/* QSphere component classes (C2 theme) */
 .qsphere-panel {
   display: flex;
   flex-direction: column;
@@ -236,7 +252,7 @@
 .qsphere-toolbar h3 {
   margin: 0;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 600;
   color: hsl(var(--foreground));
 }
 
@@ -255,7 +271,7 @@
 .qsphere-actions select {
   height: 30px;
   border-radius: 0.5rem;
-  border: 1px solid hsl(var(--border));
+  border: 1px solid var(--surface-hairline);
   background: hsl(var(--secondary));
   color: hsl(var(--foreground));
   font-size: 0.75rem;
@@ -270,16 +286,16 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.5rem;
-  border: 1px solid hsl(var(--border));
+  border: 1px solid var(--surface-hairline);
   background: hsl(var(--secondary));
   color: hsl(var(--foreground));
   cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease;
+  transition: background 140ms ease, border-color 140ms ease;
 }
 
 .qsphere-actions .icon-button:hover:not(:disabled) {
   background: hsl(var(--muted));
-  border-color: hsl(var(--primary) / 0.5);
+  border-color: #FF5A36;
 }
 
 .qsphere-actions .icon-button:disabled {
@@ -290,10 +306,10 @@
 .qsphere-canvas {
   width: 100%;
   height: 290px;
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
-  background: #101827;
+  border: 1px solid var(--surface-hairline);
+  background: #0A0A0A;
 }
 
 .qsphere-legend {
@@ -315,7 +331,7 @@
   width: 8px;
   height: 8px;
   border-radius: 9999px;
-  background: #65D5E8;
+  background: #FF5A36;
 }
 
 .qsphere-phase {
@@ -338,28 +354,36 @@
   gap: 2px;
   padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(101, 213, 232, 0.35);
-  background: rgba(16, 24, 39, 0.94);
-  color: #e2e8f0;
+  border: 1px solid rgba(255, 90, 54, 0.45);
+  background: rgba(10, 10, 10, 0.94);
+  color: #fafafa;
   font-size: 11px;
   font-family: var(--app-font-mono);
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 .qsphere-tooltip strong {
-  color: #65D5E8;
+  color: #FF5A36;
   font-size: 12px;
 }
 
-/* Subtle resize handle feedback */
+/* Resize handle affordance */
 [data-panel-resize-handle-id] {
-  transition: background-color 150ms ease;
+  transition: background-color 140ms ease;
 }
 [data-panel-resize-handle-id]:hover,
 [data-panel-resize-handle-id][data-resize-handle-active] {
-  background-color: hsl(var(--primary) / 0.45) !important;
+  background-color: rgba(255, 90, 54, 0.5) !important;
+}
+
+/* Respect both system preference and manual Reduce Motion toggle */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

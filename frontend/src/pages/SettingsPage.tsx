@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download, HardDrive, RotateCcw, Settings, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TOUR_KEY, downloadText, type Circuit, type Theme } from '@/lib/quarks/types';
+import type { QuarksPreferences } from '@/lib/quarks/preferences';
 
 interface SettingsPageProps {
   theme: Theme;
@@ -9,9 +10,19 @@ interface SettingsPageProps {
   notify: (message: string, kind?: 'info' | 'success' | 'error') => void;
   circuits: Circuit[];
   onClear: () => boolean;
+  preferences: QuarksPreferences;
+  onUpdatePreferences: (patch: Partial<QuarksPreferences>) => void;
 }
 
-export function SettingsPage({ theme, setTheme, notify, circuits, onClear }: SettingsPageProps) {
+export function SettingsPage({
+  theme,
+  setTheme,
+  notify,
+  circuits,
+  onClear,
+  preferences,
+  onUpdatePreferences,
+}: SettingsPageProps) {
   const [confirmClear, setConfirmClear] = useState(false);
 
   const exportAll = () => {
@@ -60,10 +71,97 @@ export function SettingsPage({ theme, setTheme, notify, circuits, onClear }: Set
             data-testid="select-theme"
             className="h-9 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground"
           >
-            <option value="dark">Dark (Midnight Navy)</option>
+            <option value="dark">Dark (C2 Monochrome + Vermilion)</option>
             <option value="light">Light</option>
             <option value="system">System default</option>
           </select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">Reduce motion</h2>
+            <p className="text-xs text-muted-foreground">Minimize UI transitions and animated probability bars.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={preferences.reduceMotion}
+            onClick={() => onUpdatePreferences({ reduceMotion: !preferences.reduceMotion })}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-border transition-colors ${
+              preferences.reduceMotion ? 'bg-[#FF5A36]' : 'bg-secondary'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                preferences.reduceMotion ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">Rotation &amp; phase units</h2>
+            <p className="text-xs text-muted-foreground">Display angles in degrees or radians across results and inspector.</p>
+          </div>
+          <div className="flex rounded-full border border-border bg-secondary p-0.5 text-xs">
+            {(['deg', 'rad'] as const).map((unit) => (
+              <button
+                key={unit}
+                type="button"
+                onClick={() => onUpdatePreferences({ angleUnit: unit })}
+                className={`rounded-full px-3 py-1 font-medium transition-colors ${
+                  preferences.angleUnit === unit ? 'bg-background text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {unit === 'deg' ? 'Degrees' : 'Radians'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">Canvas background grid</h2>
+            <p className="text-xs text-muted-foreground">Show or hide the subtle alignment grid behind circuit wires.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={preferences.showGrid}
+            onClick={() => onUpdatePreferences({ showGrid: !preferences.showGrid })}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-border transition-colors ${
+              preferences.showGrid ? 'bg-[#FF5A36]' : 'bg-secondary'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                preferences.showGrid ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">Show statevector phase</h2>
+            <p className="text-xs text-muted-foreground">Include the computed complex phase column in results.</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={preferences.showPhase}
+            onClick={() => onUpdatePreferences({ showPhase: !preferences.showPhase })}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-border transition-colors ${
+              preferences.showPhase ? 'bg-[#FF5A36]' : 'bg-secondary'
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                preferences.showPhase ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 p-5">

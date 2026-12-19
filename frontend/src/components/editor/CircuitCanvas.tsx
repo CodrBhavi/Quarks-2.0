@@ -26,6 +26,7 @@ interface CircuitCanvasProps {
   simulationMode: 'idle' | 'ready' | 'step';
   stepIndex: number;
   savedStatus: string;
+  showGrid?: boolean;
   diagramRef: RefObject<SVGSVGElement | null>;
   onSelectGate: (id: string | null) => void;
   onPlaceGate: (kind: GateKind, target: number, column?: number) => void;
@@ -50,6 +51,7 @@ export function CircuitCanvas({
   simulationMode,
   stepIndex,
   savedStatus,
+  showGrid = true,
   diagramRef,
   onSelectGate,
   onPlaceGate,
@@ -231,7 +233,7 @@ export function CircuitCanvas({
       )}
 
       {/* Scrollable SVG Circuit Canvas */}
-      <div className="relative flex-1 overflow-auto circuit-svg-grid p-4">
+      <div className={`relative flex-1 overflow-auto p-4 ${showGrid ? 'circuit-svg-grid' : ''}`}>
         <div
           className="inline-block rounded-xl border border-border bg-card/85 shadow-sm"
           style={{ minWidth: diagramWidth * zoom }}
@@ -272,8 +274,8 @@ export function CircuitCanvas({
                 width={44}
                 height={44}
                 rx={10}
-                fill="rgba(101, 213, 232, 0.16)"
-                stroke="#65D5E8"
+                fill="rgba(255, 90, 54, 0.14)"
+                stroke="#FF5A36"
                 strokeWidth="1.5"
                 strokeDasharray="4 3"
               />

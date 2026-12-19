@@ -1,21 +1,8 @@
 import { motion } from 'framer-motion';
-import {
-  ArrowRight,
-  BookOpen,
-  CircuitBoard,
-  Cpu,
-  FlaskConical,
-  Play,
-  Sparkles,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, CircuitBoard, Play } from 'lucide-react';
 import { Link } from 'wouter';
-import { Button } from '@/components/ui/button';
-import {
-  PRESETS,
-  formatDate,
-  gateSymbol,
-  type Circuit,
-} from '@/lib/quarks/types';
+import { PRESETS, formatDate, gateSymbol, type Circuit } from '@/lib/quarks/types';
+import { FADE_UP_ITEM, STAGGER_CONTAINER } from '@/lib/quarks/motion';
 
 interface HomePageProps {
   circuits: Circuit[];
@@ -28,170 +15,223 @@ export function HomePage({ circuits, recentRuns, onStartNew, onOpenPreset }: Hom
   const totalGates = circuits.reduce((sum, c) => sum + c.gates.length, 0);
   const latest = circuits.slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4);
   const featuredPresets = PRESETS.filter((p) =>
-    ['superposition', 'bell-pair', 'ghz-3', 'interference', 'x-state', 'cnot-demo'].includes(p.id),
+    ['bell-pair', 'ghz-3', 'superposition', 'x-state', 'cnot-demo', 'interference'].includes(p.id),
   );
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 py-8 md:py-10 space-y-10">
-      {/* Hero Section */}
+    <main className="mx-auto w-full max-w-6xl px-5 py-12 md:py-20 space-y-20">
+      {/* Airy Editorial Hero */}
       <motion.section
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28 }}
-        className="relative overflow-hidden rounded-2xl border border-border bg-card p-7 md:p-10"
+        variants={STAGGER_CONTAINER}
+        initial="hidden"
+        animate="show"
+        className="flex flex-col items-center text-center space-y-6"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-accent/10 blur-3xl"
-        />
+        <motion.div
+          variants={FADE_UP_ITEM}
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/70 px-3.5 py-1 text-[11px] font-medium text-muted-foreground"
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-[#FF5A36]" />
+          Local QuantumLab C++ / WebAssembly Engine
+        </motion.div>
 
-        <div className="relative z-10 max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
-            <Cpu className="h-3.5 w-3.5" /> Powered locally by QuantumLab C++ / WebAssembly
-          </div>
+        <motion.h1
+          variants={FADE_UP_ITEM}
+          className="max-w-3xl text-4xl sm:text-5xl md:text-6xl font-light tracking-[-0.03em] text-foreground leading-[1.08]"
+        >
+          Quantum circuits,
+          <br />
+          <span className="font-normal text-muted-foreground">fluid and tangible.</span>
+        </motion.h1>
 
-          <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-[1.12]">
-            Build quantum circuits.
-            <br />
-            <span className="text-primary">See real quantum states.</span>
-          </h1>
+        <motion.p
+          variants={FADE_UP_ITEM}
+          className="max-w-xl text-sm sm:text-[15.5px] leading-relaxed text-muted-foreground"
+        >
+          Build circuits directly on the wire, run exact local simulations, and inspect live probabilities, statevectors, OpenQASM 3, and 3D QSphere states — all in your browser.
+        </motion.p>
 
-          <p className="mt-3.5 text-sm sm:text-[15px] leading-relaxed text-muted-foreground max-w-xl">
-            QUARKS is an interactive quantum circuit simulation and learning platform. Drag gates onto wires, run exact local simulations, inspect OpenQASM 3 and Python, and explore 3D QSphere states — right in your browser.
-          </p>
+        <motion.div variants={FADE_UP_ITEM} className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={onStartNew}
+            data-testid="button-create-circuit"
+            className="btn-c2-primary inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-medium transition-transform active:scale-[0.98]"
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            Start Experimenting
+          </button>
+          <Link
+            href="/learn"
+            data-testid="button-getting-started"
+            className="inline-flex h-11 items-center gap-1.5 rounded-full px-5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Learn quantum computing
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </motion.div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Button
-              size="lg"
-              onClick={onStartNew}
-              data-testid="button-create-circuit"
-              className="h-10 gap-2 bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+        {/* Big Rounded Interactive Preview Card */}
+        <motion.div
+          variants={FADE_UP_ITEM}
+          className="mt-8 w-full max-w-4xl overflow-hidden rounded-3xl border border-border bg-card p-6 sm:p-8 text-left shadow-2xl"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-border">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full bg-[#FF5A36]" />
+              <span className="font-mono text-xs font-medium text-foreground">bell_pair.qasm</span>
+              <span className="rounded-full border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                2 qubits · Entangled
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenPreset('bell-pair')}
+              className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-[#FF5A36] transition-colors"
             >
-              <Play className="h-4 w-4 fill-current" />
-              Start Experimenting
-            </Button>
-            <Button asChild variant="outline" size="lg" className="h-10 gap-2 px-5 text-sm font-medium">
-              <Link href="/learn" data-testid="button-getting-started">
-                <BookOpen className="h-4 w-4 text-accent" />
-                Learn Quantum Computing
-              </Link>
-            </Button>
+              Open in Playground <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
           </div>
-        </div>
+
+          {/* Minimalist SVG preview of real Bell pair */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6 items-center pt-6">
+            <div className="md:col-span-3 overflow-x-auto">
+              <svg viewBox="0 0 360 116" className="w-full h-auto" aria-label="Bell pair circuit preview">
+                <text x="6" y="34" className="font-mono text-[11px] fill-muted-foreground">q[0]</text>
+                <text x="6" y="88" className="font-mono text-[11px] fill-muted-foreground">q[1]</text>
+                <line x1="48" x2="340" y1="30" y2="30" stroke="var(--canvas-wire)" strokeWidth="1.5" />
+                <line x1="48" x2="340" y1="84" y2="84" stroke="var(--canvas-wire)" strokeWidth="1.5" />
+
+                {/* Hadamard on q[0] */}
+                <rect x="92" y="12" width="36" height="36" rx="9" fill="rgba(255,90,54,0.14)" stroke="#FF5A36" strokeWidth="1.5" />
+                <text x="110" y="35" textAnchor="middle" className="font-mono text-[13px] font-bold" fill="#FF5A36">H</text>
+
+                {/* CNOT */}
+                <line x1="210" x2="210" y1="30" y2="84" stroke="currentColor" className="text-foreground" strokeWidth="1.8" />
+                <circle cx="210" cy="30" r="5" fill="currentColor" className="text-foreground" />
+                <circle cx="210" cy="84" r="13" fill="hsl(var(--card))" stroke="currentColor" className="text-foreground" strokeWidth="1.8" />
+                <path d="M203 84h14 M210 77v14" stroke="currentColor" className="text-foreground" strokeWidth="1.6" />
+
+                {/* Output state labels */}
+                <text x="292" y="24" textAnchor="middle" className="font-mono text-[10px] fill-muted-foreground">(|00⟩ + |11⟩)/√2</text>
+              </svg>
+            </div>
+
+            <div className="md:col-span-2 space-y-2.5 border-t md:border-t-0 md:border-l border-border pt-4 md:pt-0 md:pl-6">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-mono text-muted-foreground">|00⟩</span>
+                <div className="mx-3 h-1.5 flex-1 rounded-full bg-secondary overflow-hidden">
+                  <div className="h-full w-1/2 rounded-full bg-[#FF5A36]" />
+                </div>
+                <span className="font-mono font-medium text-foreground">50.0%</span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-mono text-muted-foreground">|01⟩</span>
+                <div className="mx-3 h-1.5 flex-1 rounded-full bg-secondary overflow-hidden" />
+                <span className="font-mono text-muted-foreground">0.0%</span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-mono text-muted-foreground">|10⟩</span>
+                <div className="mx-3 h-1.5 flex-1 rounded-full bg-secondary overflow-hidden" />
+                <span className="font-mono text-muted-foreground">0.0%</span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-mono text-muted-foreground">|11⟩</span>
+                <div className="mx-3 h-1.5 flex-1 rounded-full bg-secondary overflow-hidden">
+                  <div className="h-full w-1/2 rounded-full bg-foreground" />
+                </div>
+                <span className="font-mono font-medium text-foreground">50.0%</span>
+              </div>
+              <p className="pt-1 text-[10.5px] text-muted-foreground">
+                Verified against QuantumLab C++/WASM engine.
+              </p>
+            </div>
+          </div>
+        </motion.div>
       </motion.section>
 
-      {/* Workspace Snapshot */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-4" aria-label="Local workspace statistics">
-        <div className="rounded-xl border border-border bg-card/80 p-4">
-          <div className="text-xs font-medium text-muted-foreground">Saved circuits</div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-foreground" data-testid="stat-circuit-count">
-            {circuits.length}
-          </div>
-          <div className="mt-1 text-[11px] text-muted-foreground">Stored privately in this browser</div>
-        </div>
-        <div className="rounded-xl border border-border bg-card/80 p-4">
-          <div className="text-xs font-medium text-muted-foreground">Total gates placed</div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-foreground" data-testid="stat-gate-count">
-            {totalGates}
-          </div>
-          <div className="mt-1 text-[11px] text-muted-foreground">Across your saved projects</div>
-        </div>
-        <div className="rounded-xl border border-border bg-card/80 p-4">
-          <div className="text-xs font-medium text-muted-foreground">Simulations run</div>
-          <div className="mt-1.5 font-mono text-2xl font-bold text-foreground" data-testid="stat-run-count">
-            {recentRuns}
-          </div>
-          <div className="mt-1 text-[11px] text-muted-foreground">Executed locally on QuantumLab</div>
-        </div>
-      </section>
-
-      {/* Starter Examples */}
-      <section className="space-y-4">
+      {/* Starter Examples Grid */}
+      <motion.section
+        variants={STAGGER_CONTAINER}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true, amount: 0.2 }}
+        className="space-y-6"
+      >
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-foreground">Start with an example</h2>
-            <p className="text-xs text-muted-foreground">
-              Click any card to open a real, editable circuit directly in the Playground.
+            <h2 className="text-2xl font-light tracking-tight text-foreground">Start with an example</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Open any circuit directly in the Playground to edit, step through, and simulate.
             </p>
           </div>
           <Link
             href="/learn"
             data-testid="link-learn-examples"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             All guided exercises <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {featuredPresets.map((preset) => (
-            <button
+            <motion.button
               key={preset.id}
+              variants={FADE_UP_ITEM}
               type="button"
               onClick={() => onOpenPreset(preset.id)}
               data-testid={`card-example-${preset.id}`}
-              className="group flex flex-col items-start rounded-xl border border-border bg-card p-4 text-left transition-all hover:border-primary/50 hover:bg-secondary/40"
+              className="group flex flex-col items-start rounded-2xl border border-border bg-card p-5 text-left transition-all hover:border-foreground/25 hover:bg-secondary/50"
             >
-              <div className="mb-3 flex w-full items-center justify-between">
+              <div className="mb-4 flex w-full items-center justify-between">
                 <div className="flex items-center gap-1">
                   {preset.gates.slice(0, 4).map((g, idx) => (
                     <span
                       key={`${preset.id}-${idx}`}
-                      className="rounded-md border border-primary/35 bg-primary/10 px-1.5 py-0.5 font-mono text-[10.5px] font-bold text-primary"
+                      className="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground"
                     >
                       {gateSymbol(g.kind)}
                     </span>
                   ))}
                 </div>
-                <span className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                   {preset.difficulty}
                 </span>
               </div>
-              <div className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
-                {preset.name}
+              <div className="flex w-full items-center justify-between">
+                <span className="text-sm font-semibold text-foreground">{preset.name}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#FF5A36]" />
               </div>
               <div className="mt-1 text-xs text-muted-foreground">{preset.detail}</div>
-            </button>
+            </motion.button>
           ))}
         </div>
-      </section>
+      </motion.section>
 
-      {/* Bottom split: Recent Saved + Advanced Lab */}
+      {/* Local Workspace Strip */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 rounded-xl border border-border bg-card p-5 space-y-3">
+        <div className="lg:col-span-2 rounded-2xl border border-border bg-card p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-foreground">Your saved circuits</h2>
-              <p className="text-xs text-muted-foreground">Pick up right where you left off.</p>
-            </div>
-            <Link
-              href="/circuits"
-              data-testid="link-all-circuits"
-              className="text-xs font-semibold text-primary hover:underline"
-            >
+            <h2 className="text-sm font-semibold text-foreground">Saved circuits</h2>
+            <Link href="/circuits" data-testid="link-all-circuits" className="text-xs text-muted-foreground hover:text-foreground">
               View all
             </Link>
           </div>
 
           {latest.length > 0 ? (
-            <div className="divide-y divide-border rounded-lg border border-border overflow-hidden">
+            <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
               {latest.map((c) => (
                 <Link
                   key={c.id}
                   href={`/editor?circuit=${encodeURIComponent(c.id)}`}
                   data-testid={`link-recent-circuit-${c.id}`}
-                  className="flex items-center justify-between gap-3 bg-card px-3.5 py-2.5 transition-colors hover:bg-secondary/60"
+                  className="flex items-center justify-between gap-3 bg-card px-4 py-3 transition-colors hover:bg-secondary/50"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border bg-secondary/50 text-primary">
-                      <CircuitBoard className="h-4 w-4" />
-                    </div>
+                    <CircuitBoard className="h-4 w-4 shrink-0 text-muted-foreground" />
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-foreground">{c.name}</div>
+                      <div className="truncate text-sm font-medium text-foreground">{c.name}</div>
                       <div className="font-mono text-[11px] text-muted-foreground">
                         {c.qubits}q · {c.gates.length} gates · {formatDate(c.updatedAt)}
                       </div>
@@ -202,30 +242,41 @@ export function HomePage({ circuits, recentRuns, onStartNew, onOpenPreset }: Hom
               ))}
             </div>
           ) : (
-            <div className="rounded-lg border border-dashed border-border bg-secondary/20 px-4 py-8 text-center text-xs text-muted-foreground">
-              No saved circuits yet. Build one in the Playground and press <strong className="text-foreground">Save</strong>.
+            <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-xs text-muted-foreground">
+              No saved circuits yet. Build one in the Playground and press Save.
             </div>
           )}
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-5 flex flex-col justify-between">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-accent">
-              <Sparkles className="h-3 w-3" /> Advanced Lab
+        <div className="rounded-2xl border border-border bg-card p-6 flex flex-col justify-between space-y-6">
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Circuits</div>
+              <div className="mt-1 font-mono text-xl font-medium text-foreground" data-testid="stat-circuit-count">
+                {circuits.length}
+              </div>
             </div>
-            <h2 className="mt-3 text-base font-bold text-foreground">Bernstein-Vazirani &amp; Scaling</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              Generate editable oracle circuits up to 28 qubits and explore sparse and tensor-network simulation engines.
-            </p>
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Gates</div>
+              <div className="mt-1 font-mono text-xl font-medium text-foreground" data-testid="stat-gate-count">
+                {totalGates}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Runs</div>
+              <div className="mt-1 font-mono text-xl font-medium text-foreground" data-testid="stat-run-count">
+                {recentRuns}
+              </div>
+            </div>
           </div>
-          <Button asChild variant="outline" size="sm" className="mt-4 w-full justify-between text-xs">
-            <Link href="/lab">
-              <span className="flex items-center gap-1.5">
-                <FlaskConical className="h-3.5 w-3.5 text-accent" /> Open Advanced Lab
-              </span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </Button>
+
+          <Link
+            href="/lab"
+            className="flex items-center justify-between rounded-xl border border-border bg-secondary/60 px-4 py-3 text-xs font-medium text-foreground transition-colors hover:border-foreground/25"
+          >
+            <span>Open Advanced Lab (28q BV)</span>
+            <ArrowRight className="h-3.5 w-3.5 text-[#FF5A36]" />
+          </Link>
         </div>
       </section>
     </main>

@@ -262,35 +262,43 @@ export const gateCategoryOf = (kind: GateKind): GateCategory => {
 
 export const gateAccent = (kind: GateKind): { stroke: string; fill: string; text: string; badge: string } => {
   const cat = gateCategoryOf(kind);
-  if (cat === 'rotation') {
+  if (cat === 'classical') {
     return {
-      stroke: '#A78BFA',
-      fill: 'rgba(167, 139, 250, 0.16)',
-      text: '#C4B5FD',
-      badge: 'border-[#A78BFA]/40 bg-[#A78BFA]/12 text-[#A78BFA]',
+      stroke: '#FF5A36',
+      fill: 'rgba(255, 90, 54, 0.14)',
+      text: '#FF5A36',
+      badge: 'border-[#FF5A36]/40 bg-[#FF5A36]/12 text-[#FF5A36]',
     };
   }
   if (cat === 'multi') {
     return {
-      stroke: '#818CF8',
-      fill: 'rgba(129, 140, 248, 0.16)',
-      text: '#A5B4FC',
-      badge: 'border-[#818CF8]/40 bg-[#818CF8]/12 text-[#818CF8]',
+      stroke: '#FAFAFA',
+      fill: 'rgba(250, 250, 250, 0.08)',
+      text: '#FAFAFA',
+      badge: 'border-foreground/25 bg-foreground/8 text-foreground',
     };
   }
-  if (cat === 'classical') {
+  if (cat === 'rotation') {
     return {
-      stroke: '#F59E0B',
-      fill: 'rgba(245, 158, 11, 0.15)',
-      text: '#FCD34D',
-      badge: 'border-amber-400/40 bg-amber-400/12 text-amber-400',
+      stroke: '#D4D4D8',
+      fill: 'rgba(212, 212, 216, 0.10)',
+      text: '#E4E4E7',
+      badge: 'border-foreground/20 bg-secondary text-foreground',
+    };
+  }
+  if (kind === 'H') {
+    return {
+      stroke: '#FF5A36',
+      fill: 'rgba(255, 90, 54, 0.12)',
+      text: '#FF5A36',
+      badge: 'border-[#FF5A36]/35 bg-[#FF5A36]/10 text-[#FF5A36]',
     };
   }
   return {
-    stroke: '#65D5E8',
-    fill: 'rgba(101, 213, 232, 0.14)',
-    text: '#65D5E8',
-    badge: 'border-[#65D5E8]/40 bg-[#65D5E8]/12 text-[#65D5E8]',
+    stroke: '#A3A3A3',
+    fill: 'rgba(255, 255, 255, 0.05)',
+    text: '#FAFAFA',
+    badge: 'border-border bg-secondary text-foreground',
   };
 };
 
