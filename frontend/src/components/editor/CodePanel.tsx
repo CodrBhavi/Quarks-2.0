@@ -11,9 +11,15 @@ interface CodePanelProps {
   onCopy: () => void;
   onDownload: () => void;
   theme: 'light' | 'dark';
+  onChange: (code: string) => void;
+  onApply: () => void;
+  onReset: () => void;
+  validation: string;
+  dirty: boolean;
+  valid: boolean;
 }
 
-export function CodePanel({ codeTab, onTabChange, code, onCopy, onDownload, theme }: CodePanelProps) {
+export function CodePanel({ codeTab, onTabChange, code, onCopy, onDownload, theme, onChange, onApply, onReset, validation, dirty, valid }: CodePanelProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
@@ -83,7 +89,7 @@ export function CodePanel({ codeTab, onTabChange, code, onCopy, onDownload, them
       </div>
 
       <div className="flex items-center justify-between px-3 py-1.5 text-[10.5px] text-muted-foreground border-b border-border/60 bg-secondary/20">
-        <span>Generated live from circuit model</span>
+        <span>{codeTab === 'qasm' ? 'Edit and apply to the circuit' : 'Generated live from circuit model'}</span>
         <span className="font-mono uppercase">{codeTab === 'qasm' ? 'OPENQASM 3.0' : 'QISKIT STYLE'}</span>
       </div>
 
@@ -91,7 +97,8 @@ export function CodePanel({ codeTab, onTabChange, code, onCopy, onDownload, them
         <CodeMirror
           value={code}
           height="100%"
-          readOnly
+          readOnly={codeTab !== 'qasm'}
+          onChange={onChange}
           theme={theme === 'dark' ? 'dark' : 'light'}
           extensions={codeTab === 'python' ? [python()] : []}
           basicSetup={{
@@ -103,6 +110,15 @@ export function CodePanel({ codeTab, onTabChange, code, onCopy, onDownload, them
           className="h-full font-mono text-[12px]"
         />
       </div>
+      {codeTab === 'qasm' && (
+        <div className="space-y-2 border-t border-border px-3 py-2">
+          <p role="status" className="text-xs text-muted-foreground">{validation}</p>
+          <div className="flex gap-2">
+            <Button size="sm" disabled={!dirty || !valid} onClick={onApply}>Apply</Button>
+            <Button size="sm" variant="outline" disabled={!dirty} onClick={onReset}>Reset</Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

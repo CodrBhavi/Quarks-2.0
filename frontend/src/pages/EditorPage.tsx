@@ -16,7 +16,14 @@ import { GuidedTour } from '@/components/onboarding/GuidedTour';
 import type { QuarksPreferences } from '@/lib/quarks/preferences';
 import { SPRING_SNAPPY } from '@/lib/quarks/motion';
 import { simulateCircuit } from '@/services/simulation/SimulationAdapter';
+import { parseOpenQasm } from '@/services/codegen/parseOpenQasm';
 import { buildCircuitExportRows, downloadSvgGraphic } from '@/services/storage/circuitFiles';
+import { supabase } from '@/lib/supabase/client';
+import {
+  recordExperiment,
+  saveProjectContent,
+} from '@/services/projects/supabaseProjectRepository';
+import type { EditingMode } from '@/services/projects/projectRecords';
 import {
   addClassicalRegister as addEngineClassicalRegister,
   addQuantumRegister as addEngineQuantumRegister,
@@ -40,7 +47,6 @@ import {
   gateUsesUiQubit,
   makeId,
   makePreset,
-  parseAnyCircuitFile,
   sanitize,
   saveCircuits,
   simulatorLimitMessage,
@@ -61,6 +67,7 @@ interface EditorPageProps {
   resolvedTheme: 'light' | 'dark';
   preferences: QuarksPreferences;
   onUpdatePreferences: (patch: Partial<QuarksPreferences>) => void;
+  userId: string;
 }
 
 type BottomTab = 'results' | 'code' | 'inspector' | 'qsphere';
@@ -75,6 +82,7 @@ export function EditorPage({
   resolvedTheme,
   preferences,
   onUpdatePreferences,
+  userId,
 }: EditorPageProps) {
   const [editorLocation] = useLocation();
   const [selected, setSelected] = useState<string | null>(null);
@@ -88,6 +96,7 @@ export function EditorPage({
   });
   const [pinnedState, setPinnedState] = useState<string | null>(null);
   const [codeTab, setCodeTab] = useState<'qasm' | 'python'>('qasm');
+  const [qasmDrafts, setQasmDrafts] = useState<Record<string, { text: string; base: string }>>({});
   const [resultTab, setResultTab] = useState<'statevector' | 'histogram'>('statevector');
   const [bottomTab, setBottomTab] = useState<BottomTab>('results');
   const [rightTab, setRightTab] = useState<'inspector' | 'code' | 'qsphere'>('inspector');
@@ -122,7 +131,46 @@ export function EditorPage({
   const future = useRef<Circuit[]>([]);
 
   const selectedGate = active.gates.find((g) => g.id === selected);
-  const code = useMemo(() => codeFor(active, codeTab), [active, codeTab]);
+  const editingMode: EditingMode =
+    rightTab === 'code' ? (codeTab === 'python' ? 'python' : 'qasm') : 'visual';
+  const generatedCode = useMemo(() => codeFor(active, codeTab), [active, codeTab]);
+  const qasmDraft = qasmDrafts[active.id];
+  const code = codeTab === 'qasm' ? qasmDraft?.text ?? generatedCode : generatedCode;
+  const qasmValidation = useMemo(() => {
+    if (codeTab !== 'qasm') return { valid: false, message: '' };
+    try {
+      parseOpenQasm(code, active.name);
+      return { valid: true, message: qasmDraft && qasmDraft.base !== generatedCode
+        ? 'The visual circuit changed since editing began. Apply replaces its operations.'
+        : 'Valid OpenQASM subset.' };
+    } catch (error) {
+      return { valid: false, message: error instanceof Error ? error.message : 'Invalid OpenQASM.' };
+    }
+  }, [code, codeTab, active.name, qasmDraft, generatedCode]);
+
+  const clearQasmDraft = () => setQasmDrafts((drafts) => {
+    const next = { ...drafts };
+    delete next[active.id];
+    return next;
+  });
+  const changeCode = (text: string) => {
+    if (codeTab !== 'qasm') return;
+    setQasmDrafts((drafts) => ({
+      ...drafts,
+      [active.id]: { text, base: drafts[active.id]?.base ?? generatedCode },
+    }));
+  };
+  const applyCode = () => {
+    try {
+      const parsed = fromEngineCircuit(parseOpenQasm(code, active.name));
+      snapshot({ ...parsed, id: active.id });
+      clearQasmDraft();
+      setSelected(null);
+      notify('OpenQASM applied to the circuit.', 'success');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Invalid OpenQASM.', 'error');
+    }
+  };
 
   const closeTour = () => {
     setTourOpen(false);
@@ -172,15 +220,70 @@ export function EditorPage({
     setSelected(null);
   }, [active.id]);
 
-  // Persist draft locally
+  // Persist draft locally (protects unsaved work during navigation or a lost session)
   useEffect(() => {
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(active));
-      setSavedStatus('Unsaved changes');
     } catch {
       setSavedStatus('Draft storage unavailable');
     }
   }, [active]);
+
+  // Autosave the canonical circuit to the signed-in account
+  const lastAutosave = useRef('');
+  useEffect(() => {
+    const client = supabase;
+    if (!userId || !client) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const signature = JSON.stringify(active);
+      if (signature === lastAutosave.current) return;
+      setSavedStatus('Saving to your account…');
+      void saveProjectContent(client, {
+        id: active.id,
+        name: active.name,
+        circuit: active,
+        editingMode,
+      })
+        .then(() => {
+          if (cancelled) return;
+          lastAutosave.current = signature;
+          setSavedStatus(
+            `Autosaved · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+          );
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return;
+          setSavedStatus('Autosave failed');
+          void error;
+        });
+    }, 900);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [active, editingMode, userId]);
+
+  const persistExperiment = async (result: SimulationResult) => {
+    const client = supabase;
+    if (!client || !userId) return;
+    try {
+      await saveProjectContent(client, {
+        id: active.id,
+        name: active.name,
+        circuit: active,
+        editingMode,
+      });
+      await recordExperiment(client, {
+        projectId: active.id,
+        circuit: active,
+        configuration: { shots },
+        result,
+      });
+    } catch {
+      notify('Simulation finished, but the experiment history could not be saved.', 'error');
+    }
+  };
 
   const snapshot = useCallback(
     (next: Circuit) => {
@@ -345,12 +448,32 @@ export function EditorPage({
     if (saveCircuits([toSave, ...items])) {
       setCircuits([toSave, ...items]);
       setActive(toSave);
-      setSavedStatus(`Saved · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
-      notify('Circuit saved in this browser.', 'success');
     } else {
-      setSavedStatus('Could not save');
       notify('Browser storage unavailable. Export the JSON instead.', 'error');
     }
+    if (!supabase) {
+      setSavedStatus('Saved locally · account storage not configured');
+      notify('Circuit saved in this browser only.', 'info');
+      return;
+    }
+    setSavedStatus('Saving to your account…');
+    void saveProjectContent(supabase, {
+      id: toSave.id,
+      name: toSave.name,
+      circuit: toSave,
+      editingMode,
+    })
+      .then(() => {
+        lastAutosave.current = JSON.stringify(toSave);
+        setSavedStatus(
+          `Saved · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        );
+        notify('Circuit saved to your account.', 'success');
+      })
+      .catch((error: unknown) => {
+        setSavedStatus('Could not save');
+        notify(error instanceof Error ? error.message : 'Circuit could not be saved.', 'error');
+      });
   };
 
   // Keyboard shortcuts
@@ -466,6 +589,7 @@ export function EditorPage({
       setSimulation('ready');
       setStepIndex(active.gates.length - 1);
       onRunRecorded();
+      void persistExperiment(result);
       notify(`Simulation completed in ${result.metadata.elapsedMs.toFixed(1)} ms (${result.engine}).`, 'success');
     } catch (error) {
       setSimulation('idle');
@@ -529,11 +653,22 @@ export function EditorPage({
   const importFile = async (file?: File) => {
     if (!file) return;
     try {
-      const parsed = parseAnyCircuitFile(await file.text());
-      const imported = { ...parsed, id: makeId(), updatedAt: new Date().toISOString() };
-      setActive(imported);
-      setSelected(null);
-      notify(`Imported “${imported.name}”.`, 'success');
+      if (!file.name.toLowerCase().endsWith('.qasm')) {
+        throw new Error('Only OpenQASM .qasm import is available in this version.');
+      }
+      const text = await file.text();
+      if (!text.trim()) throw new Error('The source file is empty.');
+      if (qasmDraft && qasmDraft.text !== text &&
+          !window.confirm('Replace the unapplied OpenQASM draft?')) return;
+      setQasmDrafts((drafts) => ({
+        ...drafts, [active.id]: { text, base: codeFor(active, 'qasm') },
+      }));
+      setCodeTab('qasm');
+      setRightTab('code');
+      setBottomTab('code');
+      setRightCollapsed(false);
+      setFocusMode(false);
+      notify('Source loaded. Review and apply it in the Code panel.', 'info');
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Could not import circuit file.', 'error');
     }
@@ -554,7 +689,21 @@ export function EditorPage({
   };
 
   return (
-    <main className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-background">
+    <main
+      className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-background"
+      onDragOver={(event) => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+      }}
+      onDrop={(event) => {
+        if (!event.dataTransfer.types.includes('Files')) return;
+        event.preventDefault();
+        if (event.dataTransfer.files.length !== 1) {
+          notify('Drop one source file at a time.', 'error');
+          return;
+        }
+        void importFile(event.dataTransfer.files[0]);
+      }}
+    >
       <EditorToolbar
         circuitName={active.name}
         onNameChange={(name) => setActive({ ...active, name })}
@@ -728,6 +877,12 @@ export function EditorPage({
                           downloadText(`${sanitize(active.name)}.${codeTab === 'qasm' ? 'qasm' : 'py'}`, code)
                         }
                         theme={resolvedTheme}
+                        onChange={changeCode}
+                        onApply={applyCode}
+                        onReset={clearQasmDraft}
+                        validation={qasmValidation.message}
+                        valid={qasmValidation.valid}
+                        dirty={Boolean(qasmDraft && qasmDraft.text !== generatedCode)}
                       />
                     )}
                     {rightTab === 'qsphere' && (
@@ -853,6 +1008,12 @@ export function EditorPage({
                 downloadText(`${sanitize(active.name)}.${codeTab === 'qasm' ? 'qasm' : 'py'}`, code)
               }
               theme={resolvedTheme}
+              onChange={changeCode}
+              onApply={applyCode}
+              onReset={clearQasmDraft}
+              validation={qasmValidation.message}
+              valid={qasmValidation.valid}
+              dirty={Boolean(qasmDraft && qasmDraft.text !== generatedCode)}
             />
           )}
           {bottomTab === 'qsphere' && (

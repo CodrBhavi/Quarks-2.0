@@ -10,17 +10,21 @@ import {
   FlaskConical,
   Home,
   Layers3,
+  LogIn,
   Menu,
   Moon,
   Search,
   Settings,
   Sun,
+  UserRound,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { LEARN_TOPICS, PRESETS, type Theme } from '@/lib/quarks/types';
 import { MOTION_DURATION, SPRING_SNAPPY } from '@/lib/quarks/motion';
+import { useAuth } from '@/services/auth/AuthProvider';
+import { signInHref } from '@/services/auth/pendingAction';
 
 export const PRIMARY_NAV = [
   { href: '/', label: 'Home', icon: Home },
@@ -50,6 +54,7 @@ interface AppShellProps {
 
 export function AppShell({ children, theme, onTheme }: AppShellProps) {
   const [location, setLocation] = useLocation();
+  const { user, displayName } = useAuth();
   const basePath = location.split('?')[0];
   const isEditorPage = basePath === '/editor';
   const [scrolled, setScrolled] = useState(false);
@@ -176,6 +181,34 @@ export function AppShell({ children, theme, onTheme }: AppShellProps) {
           </div>
 
           <div className="flex items-center gap-1.5">
+            {user ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link
+                    href="/settings"
+                    data-testid="account-chip"
+                    title={user.email ?? displayName}
+                    className="inline-flex h-8 max-w-[9.5rem] items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-2.5 text-[11.5px] font-medium text-foreground transition-colors hover:border-foreground/25"
+                  >
+                    <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-foreground text-background">
+                      <UserRound className="h-2.5 w-2.5" />
+                    </span>
+                    <span className="truncate">{displayName}</span>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent>Account · {user.email}</TooltipContent>
+              </Tooltip>
+            ) : (
+              <Link
+                href={signInHref(location)}
+                data-testid="link-sign-in"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 text-[11.5px] font-medium text-foreground transition-colors hover:border-[#FF5A36]/50 hover:text-[#FF5A36]"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Sign in</span>
+              </Link>
+            )}
+
             <button
               type="button"
               onClick={() => setSearchOpen(true)}

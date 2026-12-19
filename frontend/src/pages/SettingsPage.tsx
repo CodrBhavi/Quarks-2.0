@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Download, HardDrive, RotateCcw, Settings, Trash2 } from 'lucide-react';
+import { Download, HardDrive, LogIn, LogOut, RotateCcw, Settings, Trash2, UserRound } from 'lucide-react';
+import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { TOUR_KEY, downloadText, type Circuit, type Theme } from '@/lib/quarks/types';
 import type { QuarksPreferences } from '@/lib/quarks/preferences';
+import { useAuth } from '@/services/auth/AuthProvider';
+import { signInHref } from '@/services/auth/pendingAction';
 
 interface SettingsPageProps {
   theme: Theme;
@@ -24,6 +27,20 @@ export function SettingsPage({
   onUpdatePreferences,
 }: SettingsPageProps) {
   const [confirmClear, setConfirmClear] = useState(false);
+  const { user, displayName, signOut, configured } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+      notify('Signed out. Public pages stay available.', 'success');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Sign-out failed.', 'error');
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   const exportAll = () => {
     downloadText(
@@ -56,6 +73,42 @@ export function SettingsPage({
       </div>
 
       <section className="divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-4 p-5" data-testid="settings-account">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-secondary text-foreground">
+              <UserRound className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-bold text-foreground">
+                {user ? displayName : 'Browsing as a guest'}
+              </h2>
+              <p className="truncate text-xs text-muted-foreground">
+                {user
+                  ? user.email
+                  : 'Sign in to save projects, run circuits, and keep experiment history.'}
+              </p>
+            </div>
+          </div>
+          {user ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 text-xs"
+              onClick={() => void handleSignOut()}
+              disabled={signingOut}
+              data-testid="button-sign-out"
+            >
+              <LogOut className="h-3.5 w-3.5" /> {signingOut ? 'Signing out…' : 'Sign out'}
+            </Button>
+          ) : (
+            <Link href={signInHref('/settings')} data-testid="link-settings-sign-in">
+              <Button size="sm" className="gap-1.5 text-xs" disabled={!configured}>
+                <LogIn className="h-3.5 w-3.5" /> Sign in
+              </Button>
+            </Link>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-4 p-5">
           <div>
             <h2 className="text-sm font-bold text-foreground">Theme</h2>
@@ -182,7 +235,7 @@ export function SettingsPage({
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10.5px] font-semibold text-primary">
-            <HardDrive className="h-3 w-3" /> BROWSER ONLY
+            <HardDrive className="h-3 w-3" /> {user ? 'ON DEVICE + ACCOUNT' : 'ON DEVICE'}
           </span>
         </div>
 

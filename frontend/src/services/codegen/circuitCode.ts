@@ -60,24 +60,24 @@ function openQasmOperation(
     case "SDG":
     case "T":
     case "TDG":
-      return `${gate.type.toLowerCase()}(${quantumRef(gate.target, qRegisters)});`;
+      return `${gate.type.toLowerCase()} ${quantumRef(gate.target, qRegisters)};`;
     case "RX":
     case "RY":
     case "RZ":
-      return `${gate.type.toLowerCase()}(${formatNumber(gate.angle)}, ${quantumRef(gate.target, qRegisters)});`;
+      return `${gate.type.toLowerCase()}(${formatNumber(gate.angle)}) ${quantumRef(gate.target, qRegisters)};`;
     case "CNOT":
-      return `cx(${quantumRef(gate.control, qRegisters)}, ${quantumRef(gate.target, qRegisters)});`;
+      return `cx ${quantumRef(gate.control, qRegisters)}, ${quantumRef(gate.target, qRegisters)};`;
     case "CZ":
-      return `cz(${quantumRef(gate.control, qRegisters)}, ${quantumRef(gate.target, qRegisters)});`;
+      return `cz ${quantumRef(gate.control, qRegisters)}, ${quantumRef(gate.target, qRegisters)};`;
     case "SWAP":
-      return `swap(${quantumRef(gate.control, qRegisters)}, ${quantumRef(gate.target, qRegisters)});`;
+      return `swap ${quantumRef(gate.control, qRegisters)}, ${quantumRef(gate.target, qRegisters)};`;
     case "CCNOT":
-      return `ccx(${quantumRef(gate.control1, qRegisters)}, ${quantumRef(gate.control2, qRegisters)}, ${quantumRef(gate.target, qRegisters)});`;
+      return `ccx ${quantumRef(gate.control1, qRegisters)}, ${quantumRef(gate.control2, qRegisters)}, ${quantumRef(gate.target, qRegisters)};`;
     case "MEASURE":
       return `${classicalRef(gate.classicalBit, cRegisters)} = measure ${quantumRef(gate.qubit, qRegisters)};`;
     case "COND_X":
     case "COND_Z":
-      return `if (${classicalRef(gate.conditionBit, cRegisters)} == ${gate.conditionValue}) { ${gate.type === "COND_X" ? "x" : "z"}(${quantumRef(gate.target, qRegisters)}); }`;
+      return `if (${classicalRef(gate.conditionBit, cRegisters)} == ${gate.conditionValue}) { ${gate.type === "COND_X" ? "x" : "z"} ${quantumRef(gate.target, qRegisters)}; }`;
   }
 }
 
@@ -174,5 +174,5 @@ function ensureValid(circuit: Circuit): void {
 }
 
 function formatNumber(value: number): string {
-  return Number.isInteger(value) ? `${value}.0` : Number(value.toPrecision(10)).toString();
+  return Number.isInteger(value) && Math.abs(value) < 1e21 ? String(value) + ".0" : String(value);
 }

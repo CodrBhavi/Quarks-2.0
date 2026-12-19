@@ -48,11 +48,9 @@ After building WASM, serve the **repository root** through a static HTTP server 
 
 Do not open the page via `file://`: ES module imports and fetching the WASM asset require a local or hosted HTTP(S) origin.
 
-### Windows quick start in this workspace
+### Windows setup and one-click launcher
 
-Double-click [`run-demo.bat`](run-demo.bat). It rebuilds the WebAssembly module, copies the generated files to `build/wasm/`, and starts a local-only web server. Open <http://127.0.0.1:8000/web-demo/> in your browser. Keep the command window open while using the demo and press Ctrl+C there to stop the server.
-
-This launcher uses the Emscripten SDK in the workspace's sibling `emsdk/` folder and the prepared Ninja executable in `.tools/pythonpkgs/bin/`. The standard build commands above remain available for other platforms.
+On this Windows workstation, Emscripten SDK 7.0.5 is installed at `C:\Development\emsdk` and Ninja 1.13.0 at `.tools\pythonpkgs\bin\ninja.exe`. Double-click [`run-quarks.bat`](run-quarks.bat) to activate what is needed, skip recompiling a current WebAssembly engine, and start the React app at <http://127.0.0.1:5173/>. Keep the terminal open while using QUARKS; set `QUARKS_NO_BROWSER=1` to suppress opening the default browser. [`build-quarks.bat`](build-quarks.bat) performs a full engine/frontend rebuild and test pass. `run-demo.bat` is retained as a compatibility wrapper. See [`docs/WINDOWS_SETUP.md`](docs/WINDOWS_SETUP.md) for verified versions, exact build commands, test evidence, and warnings. The standard cross-platform commands above remain available.
 
 ## Public JavaScript API
 
@@ -94,11 +92,11 @@ Run the native checks with `cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Releas
 
 ### Launch on Windows
 
-Run `run-demo.bat` from File Explorer or a terminal. The script builds the WASM engine, installs the frontend packages on first launch, and starts Vite at <http://127.0.0.1:5173/>. Keep the terminal open while using the IDE. In the editor, **Focus canvas** hides the gate palette and inspector; **Show panels** brings them back.
+Run [`run-quarks.bat`](run-quarks.bat) from File Explorer or a terminal. It bypasses rebuilding when the compiled WASM engine is current, bootstraps missing outputs through [`build-quarks.bat`](build-quarks.bat), and starts Vite at <http://127.0.0.1:5173/>. Keep the terminal open while using the IDE. In the editor, **Focus canvas** hides the gate palette, inspector and QSphere column; **Show panels** brings them back.
 
 ### Launch from VS Code
 
-Open the `quantumlab` folder in VS Code and run `run-demo.bat` in the integrated terminal. For frontend-only work after the WASM files have been built, open a terminal in `frontend/`, run `npm install` once, then `npm run dev`.
+Open the `quarks` folder in VS Code and run `run-quarks.bat` in the integrated terminal. For frontend-only work after the WASM files have been built, open a terminal in `frontend/`, run `npm.cmd ci` once, then `npm.cmd run dev`.
 
 
 ## Publish the public website

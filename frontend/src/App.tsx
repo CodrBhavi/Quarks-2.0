@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
 import { Toaster as SonnerToaster, toast } from 'sonner';
@@ -6,15 +6,28 @@ import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AppShell } from '@/components/layout/AppShell';
+import { RequireAuth } from '@/components/auth/RequireAuth';
 import { HomePage } from '@/pages/HomePage';
 import { EditorPage } from '@/pages/EditorPage';
 import { SavedCircuitsPage } from '@/pages/SavedCircuitsPage';
 import { LearnPage } from '@/pages/LearnPage';
 import { AdvancedLabPage } from '@/pages/AdvancedLabPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { SignInPage } from '@/pages/SignInPage';
 import { AboutPage } from '@/pages/AboutPage';
 import { PolicyPage } from '@/pages/PolicyPage';
 import NotFound from '@/pages/not-found';
+import { AuthProvider, useAuth } from '@/services/auth/AuthProvider';
+import { rememberIntendedAction, signInHref } from '@/services/auth/pendingAction';
+import { supabase } from '@/lib/supabase/client';
+import {
+  deleteProject,
+  listOwnProjects,
+  listPublicProjects,
+  projectToUiCircuit,
+  setProjectVisibility,
+} from '@/services/projects/supabaseProjectRepository';
+import type { ProjectVisibility } from '@/services/projects/projectRecords';
 import { createBernsteinVaziraniCircuit } from '@/features/circuit/bernsteinVazirani';
 import { MAX_QUBITS } from '@/features/circuit/model';
 import {
@@ -78,8 +91,11 @@ function useQuarksTheme() {
 
 function QuarksRouter() {
   const { theme, setTheme, resolved } = useQuarksTheme();
+  const { user } = useAuth();
   const [preferences, setPreferences] = useState<QuarksPreferences>(loadPreferences);
   const [circuits, updateCircuits] = useState<Circuit[]>(loadCircuits);
+  const [publicCircuits, setPublicCircuits] = useState<Circuit[]>([]);
+  const [visibilityById, setVisibilityById] = useState<Record<string, ProjectVisibility>>({});
 
   const updatePreferences = useCallback((patch: Partial<QuarksPreferences>) => {
     setPreferences((prev) => {
@@ -121,6 +137,60 @@ function QuarksRouter() {
     else toast(message);
   }, []);
 
+  // Hydrate the account's projects after sign-in; load the public gallery otherwise.
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    if (user) {
+      void listOwnProjects(supabase)
+        .then((records) => {
+          if (cancelled) return;
+          const items = records.map(projectToUiCircuit);
+          updateCircuits(items);
+          saveCircuits(items);
+          setVisibilityById(
+            Object.fromEntries(records.map((record) => [record.id, record.visibility])),
+          );
+        })
+        .catch((error: unknown) => {
+          if (!cancelled) {
+            toast.error(
+              error instanceof Error ? error.message : 'Saved projects could not be loaded.',
+            );
+          }
+        });
+    } else {
+      setVisibilityById({});
+      void listPublicProjects(supabase)
+        .then((records) => {
+          if (!cancelled) setPublicCircuits(records.map(projectToUiCircuit));
+        })
+        .catch(() => {
+          if (!cancelled) setPublicCircuits([]);
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  // Leaving the account clears account data from this browser view.
+  const previousUser = useRef<string | null>(null);
+  useEffect(() => {
+    const current = user?.id ?? null;
+    if (previousUser.current && !current) {
+      updateCircuits([]);
+      saveCircuits([]);
+      updateActive(createCircuit());
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* ignore */
+      }
+    }
+    previousUser.current = current;
+  }, [user]);
+
   const recordRun = useCallback(() => {
     setRunCount((count) => {
       const next = count + 1;
@@ -152,30 +222,59 @@ function QuarksRouter() {
     }
   }, []);
 
+  /** Sends a guest to the integrated sign-in page and keeps the requested action. */
+  const requireAccount = (destination: string): boolean => {
+    if (user) return true;
+    rememberIntendedAction(destination);
+    setLocation(signInHref(destination));
+    return false;
+  };
+
   const openNewCircuit = () => {
+    if (!requireAccount('/editor?new=1')) return;
     updateActive(createCircuit());
     setLocation('/editor');
   };
 
   const openPreset = (id: string) => {
+    if (!requireAccount(`/editor?example=${id}`)) return;
     updateActive(makePreset(id));
     setLocation('/editor');
   };
 
   const openBernsteinVazirani = (secret: string) => {
+    if (!requireAccount('/lab')) return;
     updateActive(fromEngineCircuit(createBernsteinVaziraniCircuit(secret)));
     setLocation('/editor');
   };
 
   const openSaved = (circuit: Circuit) => {
+    if (!requireAccount(`/editor?circuit=${encodeURIComponent(circuit.id)}`)) return;
     updateActive(circuit);
     setLocation('/editor');
   };
 
   const deleteCircuit = (circuit: Circuit) => {
-    if (!window.confirm(`Delete “${circuit.name}” from this browser?`)) return;
+    if (!requireAccount('/circuits')) return;
+    if (!window.confirm(`Delete “${circuit.name}” from your account?`)) return;
     setCircuits(circuits.filter((item) => item.id !== circuit.id));
+    if (supabase && user) {
+      void deleteProject(supabase, circuit.id).catch(() => {
+        notify('Removed from this view, but the account delete did not finish.', 'error');
+      });
+    }
     notify('Saved circuit deleted.', 'info');
+  };
+
+  const changeVisibility = (circuit: Circuit, visibility: ProjectVisibility) => {
+    if (!requireAccount('/circuits')) return;
+    if (!supabase || !user) return;
+    setVisibilityById((prev) => ({ ...prev, [circuit.id]: visibility }));
+    void setProjectVisibility(supabase, circuit.id, visibility)
+      .then(() => notify(`“${circuit.name}” is now ${visibility}.`, 'success'))
+      .catch((error: unknown) =>
+        notify(error instanceof Error ? error.message : 'Visibility could not change.', 'error'),
+      );
   };
 
   const pageTitles: Record<string, string> = {
@@ -185,6 +284,7 @@ function QuarksRouter() {
     '/learn': 'Learn',
     '/lab': 'Advanced Lab',
     '/settings': 'Settings',
+    '/signin': 'Sign in',
     '/about': 'About QUARKS',
     '/terms': 'Terms',
     '/privacy': 'Privacy',
@@ -203,25 +303,36 @@ function QuarksRouter() {
               onOpenPreset={openPreset}
             />
           </Route>
+          <Route path="/signin">
+            <SignInPage />
+          </Route>
           <Route path="/editor">
-            <EditorPage
-              circuits={circuits}
-              setCircuits={setCircuits}
-              active={active}
-              setActive={updateActive}
-              notify={notify}
-              onRunRecorded={recordRun}
-              resolvedTheme={resolved}
-              preferences={preferences}
-              onUpdatePreferences={updatePreferences}
-            />
+            <RequireAuth>
+              <EditorPage
+                circuits={circuits}
+                setCircuits={setCircuits}
+                active={active}
+                setActive={updateActive}
+                notify={notify}
+                onRunRecorded={recordRun}
+                resolvedTheme={resolved}
+                preferences={preferences}
+                onUpdatePreferences={updatePreferences}
+                userId={user?.id ?? ''}
+              />
+            </RequireAuth>
           </Route>
           <Route path="/circuits">
             <SavedCircuitsPage
               circuits={circuits}
+              publicCircuits={publicCircuits}
+              isAuthenticated={Boolean(user)}
+              visibilityById={visibilityById}
               onOpen={openSaved}
               onNew={openNewCircuit}
               onDelete={deleteCircuit}
+              onVisibilityChange={changeVisibility}
+              onRequireAccount={() => requireAccount('/circuits')}
             />
           </Route>
           <Route path="/learn">
@@ -266,13 +377,15 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider delayDuration={250}>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <RoutedErrorBoundary>
-            <QuarksRouter />
-          </RoutedErrorBoundary>
-        </WouterRouter>
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider delayDuration={250}>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <RoutedErrorBoundary>
+              <QuarksRouter />
+            </RoutedErrorBoundary>
+          </WouterRouter>
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -162,7 +162,7 @@ export function EditorToolbar({
         </Button>
         <input
           type="file"
-          accept=".json,application/json"
+          accept=".qasm"
           ref={fileInputRef}
           hidden
           onChange={(e) => {
