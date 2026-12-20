@@ -20,6 +20,12 @@ describe('auth continuation helpers', () => {
     expect(readNextPath('https://example.com')).toBe('/editor');
     expect(readNextPath('//example.com')).toBe('/editor');
     expect(readNextPath('javascript:alert(1)')).toBe('/editor');
+    expect(readNextPath('data:text/html,<script>alert(1)</script>')).toBe('/editor');
+    expect(readNextPath('/\\example.com')).toBe('/editor');
+    expect(readNextPath('%2F%2Fexample.com')).toBe('/editor');
+    expect(readNextPath('%2f%5cexample.com')).toBe('/editor');
+    expect(readNextPath('https:\\example.com')).toBe('/editor');
+    expect(readNextPath(' /editor ')).toBe('/editor');
     expect(readNextPath(null)).toBe('/editor');
   });
 
