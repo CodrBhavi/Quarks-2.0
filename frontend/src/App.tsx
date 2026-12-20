@@ -142,7 +142,7 @@ function QuarksRouter() {
     if (!supabase) return;
     let cancelled = false;
     if (user) {
-      void listOwnProjects(supabase)
+      void listOwnProjects(supabase, user.id)
         .then((records) => {
           if (cancelled) return;
           const items = records.map(projectToUiCircuit);

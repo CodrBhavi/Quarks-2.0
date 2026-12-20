@@ -116,10 +116,15 @@ export async function saveProjectContent(
   return projectRowToRecord(row as Record<string, unknown>);
 }
 
-export async function listOwnProjects(client: SupabaseClient): Promise<ProjectRecord[]> {
+export async function listOwnProjects(
+  client: SupabaseClient,
+  ownerId: string,
+): Promise<ProjectRecord[]> {
+  if (!ownerId) fail('A signed-in account is required to list projects.');
   const { data, error } = await client
     .from('projects')
     .select('*')
+    .eq('owner_id', ownerId)
     .order('updated_at', { ascending: false });
   if (error) fail(error.message);
   return (data ?? []).map((row) => projectRowToRecord(row as Record<string, unknown>));
@@ -145,7 +150,9 @@ export async function renameProject(
   const { error } = await client
     .from('projects')
     .update({ name: trimmed, updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id')
+    .single();
   if (error) fail(error.message);
 }
 
@@ -157,12 +164,19 @@ export async function setProjectVisibility(
   const { error } = await client
     .from('projects')
     .update({ visibility, updated_at: new Date().toISOString() })
-    .eq('id', id);
+    .eq('id', id)
+    .select('id')
+    .single();
   if (error) fail(error.message);
 }
 
 export async function deleteProject(client: SupabaseClient, id: string): Promise<void> {
-  const { error } = await client.from('projects').delete().eq('id', id);
+  const { error } = await client
+    .from('projects')
+    .delete()
+    .eq('id', id)
+    .select('id')
+    .single();
   if (error) fail(error.message);
 }
 

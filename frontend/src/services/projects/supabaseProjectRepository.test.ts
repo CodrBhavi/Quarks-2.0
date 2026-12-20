@@ -6,7 +6,9 @@ import {
   listOwnProjects,
   projectToUiCircuit,
   recordExperiment,
+  renameProject,
   saveProjectContent,
+  setProjectVisibility,
 } from './supabaseProjectRepository';
 import type { SimulationResult } from '../../features/circuit/types';
 
@@ -31,24 +33,30 @@ const projectRow = {
 interface FakeHandlers {
   rpc?: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
   select?: () => Promise<{ data: unknown; error: unknown }>;
+  update?: (patch: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
   remove?: () => Promise<{ data: unknown; error: unknown }>;
   insert?: (row: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
 }
 
 function fakeClient(handlers: FakeHandlers) {
   const inserted: Record<string, unknown>[] = [];
+  const filters: Array<[string, unknown]> = [];
   const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
     return handlers.rpc ? handlers.rpc(name, args) : { data: null, error: null };
   });
   const from = vi.fn((table: string) => ({
     select: () => {
       const result = handlers.select ? handlers.select() : Promise.resolve({ data: [], error: null });
-      return Object.assign(result, {
-        order: () => result,
-        eq: () => result,
+      const chain = Object.assign(result, {
+        order: () => chain,
+        eq: (column: string, value: unknown) => {
+          filters.push([column, value]);
+          return chain;
+        },
         maybeSingle: () => result,
         single: () => result,
       });
+      return chain;
     },
     insert: (row: Record<string, unknown>) => {
       inserted.push({ table, ...row });
@@ -58,12 +66,30 @@ function fakeClient(handlers: FakeHandlers) {
         }),
       };
     },
-    update: () => ({ eq: () => Promise.resolve({ data: null, error: null }) }),
+    update: (patch: Record<string, unknown>) => ({
+      eq: (column: string, value: unknown) => {
+        filters.push([column, value]);
+        return {
+          select: () => ({
+            single: () =>
+              handlers.update?.(patch) ?? Promise.resolve({ data: { id: value }, error: null }),
+          }),
+        };
+      },
+    }),
     delete: () => ({
-      eq: () => (handlers.remove ? handlers.remove() : Promise.resolve({ data: null, error: null })),
+      eq: (column: string, value: unknown) => {
+        filters.push([column, value]);
+        return {
+          select: () => ({
+            single: () =>
+              handlers.remove?.() ?? Promise.resolve({ data: { id: value }, error: null }),
+          }),
+        };
+      },
     }),
   }));
-  return { client: { rpc, from } as unknown as SupabaseClient, rpc, from, inserted };
+  return { client: { rpc, from } as unknown as SupabaseClient, rpc, from, inserted, filters };
 }
 
 describe('Supabase project repository', () => {
@@ -114,15 +140,16 @@ describe('Supabase project repository', () => {
     ).rejects.toThrow(/row-level security/);
   });
 
-  it('lists rows and maps them back to editor circuits', async () => {
-    const { client } = fakeClient({
+  it('lists only rows owned by the signed-in account and maps them to editor circuits', async () => {
+    const { client, filters } = fakeClient({
       select: async () => ({
         data: [{ ...projectRow, name: 'Shared GHZ', visibility: 'public' }],
         error: null,
       }),
     });
 
-    const records = await listOwnProjects(client);
+    const records = await listOwnProjects(client, 'user-1');
+    expect(filters).toContainEqual(['owner_id', 'user-1']);
     expect(records).toHaveLength(1);
     expect(records[0].visibility).toBe('public');
     const circuit = projectToUiCircuit(records[0]);
@@ -130,17 +157,37 @@ describe('Supabase project repository', () => {
     expect(circuit.qubits).toBe(2);
   });
 
+  it('rejects an owner-filtered list without an account id', async () => {
+    const { client, from } = fakeClient({});
+    await expect(listOwnProjects(client, '')).rejects.toThrow(/signed-in account/i);
+    expect(from).not.toHaveBeenCalled();
+  });
+
   it('rejects stored rows with an invalid circuit', async () => {
     const { client } = fakeClient({
       select: async () => ({ data: [{ ...projectRow, circuit_ir: { broken: true } }], error: null }),
     });
-    await expect(listOwnProjects(client)).rejects.toThrow(/invalid/i);
+    await expect(listOwnProjects(client, 'user-1')).rejects.toThrow(/invalid/i);
   });
 
-  it('deletes by id through the projects table', async () => {
-    const { client, from } = fakeClient({ remove: async () => ({ data: null, error: null }) });
+  it('deletes by id through the projects table and requires an affected row', async () => {
+    const { client, from, filters } = fakeClient({
+      remove: async () => ({ data: { id: 'project-1' }, error: null }),
+    });
     await deleteProject(client, 'project-1');
     expect(from).toHaveBeenCalledWith('projects');
+    expect(filters).toContainEqual(['id', 'project-1']);
+  });
+
+  it('reports a blocked delete or visibility change instead of treating it as success', async () => {
+    const denied = { data: null, error: { message: 'no rows returned' } };
+    const { client: deleteClient } = fakeClient({ remove: async () => denied });
+    await expect(deleteProject(deleteClient, 'someone-elses-project')).rejects.toThrow(/no rows/i);
+    const { client: updateClient } = fakeClient({ update: async () => denied });
+    await expect(setProjectVisibility(updateClient, 'someone-elses-project', 'public'))
+      .rejects.toThrow(/no rows/i);
+    await expect(renameProject(updateClient, 'someone-elses-project', 'Taken over'))
+      .rejects.toThrow(/no rows/i);
   });
 
   it('records experiment history with metadata only', async () => {
