@@ -16,7 +16,7 @@ import { GuidedTour } from '@/components/onboarding/GuidedTour';
 import type { QuarksPreferences } from '@/lib/quarks/preferences';
 import { SPRING_SNAPPY } from '@/lib/quarks/motion';
 import { simulateCircuit } from '@/services/simulation/SimulationAdapter';
-import { parseOpenQasm } from '@/services/codegen/parseOpenQasm';
+import { MAX_QASM_SOURCE_LENGTH, parseOpenQasm } from '@/services/codegen/parseOpenQasm';
 import { buildCircuitExportRows, downloadSvgGraphic } from '@/services/storage/circuitFiles';
 import { supabase } from '@/lib/supabase/client';
 import {
@@ -656,7 +656,13 @@ export function EditorPage({
       if (!file.name.toLowerCase().endsWith('.qasm')) {
         throw new Error('Only OpenQASM .qasm import is available in this version.');
       }
+      if (file.size > MAX_QASM_SOURCE_LENGTH) {
+        throw new Error(`The source file is too large. The limit is ${MAX_QASM_SOURCE_LENGTH / 1024} KiB.`);
+      }
       const text = await file.text();
+      if (text.length > MAX_QASM_SOURCE_LENGTH) {
+        throw new Error(`The source file is too large. The limit is ${MAX_QASM_SOURCE_LENGTH / 1024} KiB.`);
+      }
       if (!text.trim()) throw new Error('The source file is empty.');
       if (qasmDraft && qasmDraft.text !== text &&
           !window.confirm('Replace the unapplied OpenQASM draft?')) return;

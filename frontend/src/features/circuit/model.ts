@@ -8,6 +8,9 @@ import type {
 
 export const MAX_QUBITS = 28;
 export const MAX_CLASSICAL_BITS = 16;
+export const MAX_GATES = 10_000;
+export const MAX_CIRCUIT_NAME_LENGTH = 120;
+export const MAX_SHOTS = 10_000;
 export const SUPPORTED_GATES: readonly GateType[] = [
   "X",
   "Y",
@@ -493,6 +496,8 @@ export function validateCircuit(circuit: unknown): {
   }
   if (typeof circuit.name !== "string" || !circuit.name.trim()) {
     errors.push("Circuit name is required.");
+  } else if (circuit.name.trim().length > MAX_CIRCUIT_NAME_LENGTH) {
+    errors.push(`Circuit name must be at most ${MAX_CIRCUIT_NAME_LENGTH} characters.`);
   }
   if (!isIntegerInRange(circuit.numQubits, 1, MAX_QUBITS)) {
     errors.push(`Circuit must contain 1–${MAX_QUBITS} qubits.`);
@@ -528,6 +533,8 @@ export function validateCircuit(circuit: unknown): {
   }
   if (!Array.isArray(circuit.gates)) {
     errors.push("Gates must be an array.");
+  } else if (circuit.gates.length > MAX_GATES) {
+    errors.push(`Circuit cannot contain more than ${MAX_GATES} gates.`);
   } else if (isIntegerInRange(circuit.numQubits, 1, MAX_QUBITS)) {
     const qubits = Number(circuit.numQubits);
     const bits = Number(circuit.numClassicalBits);
@@ -635,6 +642,9 @@ function validateRegisters(
   label: string,
 ): string[] {
   const errors: string[] = [];
+  if (value.length > Math.max(0, size)) {
+    return [`${label} registers cannot contain more than ${Math.max(0, size)} entries.`];
+  }
   const occupied = new Set<number>();
   const names = new Set<string>();
   for (const [index, register] of value.entries()) {

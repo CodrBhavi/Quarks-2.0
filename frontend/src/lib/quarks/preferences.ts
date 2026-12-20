@@ -29,7 +29,7 @@ export function loadPreferences(): QuarksPreferences {
       probSort: parsed.probSort === 'basis' ? 'basis' : 'desc',
       showPhase: typeof parsed.showPhase === 'boolean' ? parsed.showPhase : true,
       showGrid: typeof parsed.showGrid === 'boolean' ? parsed.showGrid : true,
-      reduceMotion: Boolean(parsed.reduceMotion),
+      reduceMotion: typeof parsed.reduceMotion === 'boolean' ? parsed.reduceMotion : false,
     };
   } catch {
     return DEFAULT_PREFERENCES;

@@ -5,7 +5,7 @@ import {
   toEngineCircuit,
   type Circuit as UiCircuit,
 } from '../../lib/quarks/types';
-import { createId, validateCircuit } from '../../features/circuit/model';
+import { createId, MAX_CIRCUIT_NAME_LENGTH, validateCircuit } from '../../features/circuit/model';
 import { generateOpenQasm, generateQiskitPython } from '../codegen/circuitCode';
 import {
   duplicateProjectRecord,
@@ -88,9 +88,14 @@ export function projectToUiCircuit(record: ProjectRecord): UiCircuit {
 
 function projectContentPayload(input: ProjectSaveInput) {
   const engineCircuit = toEngineCircuit(input.circuit);
+  const name = input.name.trim() || 'Untitled circuit';
+  if (!input.id || input.id.length > 200) throw new Error('Project id is invalid.');
+  if (name.length > MAX_CIRCUIT_NAME_LENGTH) {
+    throw new Error(`Project name must be at most ${MAX_CIRCUIT_NAME_LENGTH} characters.`);
+  }
   return {
     p_id: input.id,
-    p_name: input.name.trim() || 'Untitled circuit',
+    p_name: name,
     p_description: input.description ?? '',
     p_circuit_ir: engineCircuit,
     p_qasm_source: generateOpenQasm(engineCircuit),

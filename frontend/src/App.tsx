@@ -29,7 +29,6 @@ import {
 } from '@/services/projects/supabaseProjectRepository';
 import type { ProjectVisibility } from '@/services/projects/projectRecords';
 import { createBernsteinVaziraniCircuit } from '@/features/circuit/bernsteinVazirani';
-import { MAX_QUBITS } from '@/features/circuit/model';
 import {
   loadPreferences,
   savePreferences,
@@ -43,6 +42,7 @@ import {
   fromEngineCircuit,
   loadCircuits,
   makePreset,
+  normalizeUiCircuit,
   saveCircuits,
   type Circuit,
   type Theme,
@@ -119,10 +119,8 @@ function QuarksRouter() {
   const [active, updateActive] = useState<Circuit>(() => {
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
-      const draft = raw ? JSON.parse(raw) : null;
-      if (draft?.schemaVersion === 1 && Array.isArray(draft.gates) && draft.qubits <= MAX_QUBITS) {
-        return draft;
-      }
+      const draft = raw ? normalizeUiCircuit(JSON.parse(raw)) : null;
+      if (draft) return draft;
     } catch {
       /* recover to blank circuit */
     }

@@ -1,7 +1,9 @@
 import {
-  createCircuit, createId, MAX_CLASSICAL_BITS, MAX_QUBITS, validateCircuit,
+  createCircuit, createId, MAX_CLASSICAL_BITS, MAX_GATES, MAX_QUBITS, validateCircuit,
 } from "../../features/circuit/model";
 import type { Circuit, CircuitGate } from "../../features/circuit/types";
+
+export const MAX_QASM_SOURCE_LENGTH = 256 * 1024;
 
 export class QasmError extends Error {
   constructor(message: string, readonly line: number, readonly column: number) {
@@ -11,6 +13,9 @@ export class QasmError extends Error {
 
 // A deliberately small OpenQASM 3 subset. Each statement occupies one line.
 export function parseOpenQasm(source: string, name = "Imported circuit"): Circuit {
+  if (typeof source !== "string" || source.length > MAX_QASM_SOURCE_LENGTH) {
+    throw new QasmError(`OpenQASM source exceeds the ${MAX_QASM_SOURCE_LENGTH / 1024} KiB limit.`, 1, 1);
+  }
   const lines = source.split(/\r?\n/);
   const qregs: Circuit["quantumRegisters"] = [];
   const cregs: Circuit["classicalRegisters"] = [];
@@ -18,6 +23,10 @@ export function parseOpenQasm(source: string, name = "Imported circuit"): Circui
   let nq = 0, nc = 0, header = false, operations = false;
   let line = 1, column = 1;
   const fail = (message: string): never => { throw new QasmError(message, line, column); };
+  const addGate = (gate: CircuitGate): void => {
+    if (gates.length >= MAX_GATES) fail(`Circuit exceeds the limit of ${MAX_GATES} gates.`);
+    gates.push(gate);
+  };
   const ref = (text: string, quantum: boolean): number => {
     const match = /^([A-Za-z_]\w*)\[(\d+)\]$/.exec(text.trim());
     if (!match) return fail("Expected an indexed " + (quantum ? "qubit" : "bit") + ": " + text);
@@ -51,12 +60,12 @@ export function parseOpenQasm(source: string, name = "Imported circuit"): Circui
     operations = true;
     const measurement = /^(.+?)\s*=\s*measure\s+(.+?)\s*;$/.exec(statement);
     if (measurement) {
-      gates.push({ ...base(), type: "MEASURE", classicalBit: ref(measurement[1], false), qubit: ref(measurement[2], true) });
+      addGate({ ...base(), type: "MEASURE", classicalBit: ref(measurement[1], false), qubit: ref(measurement[2], true) });
       continue;
     }
     const condition = /^if\s*\(\s*(\w+\[\d+\])\s*==\s*([01])\s*\)\s*\{\s*([xz])\s+(\w+\[\d+\])\s*;\s*\}$/.exec(statement);
     if (condition) {
-      gates.push({ ...base(), type: condition[3] === "x" ? "COND_X" : "COND_Z", conditionBit: ref(condition[1], false), conditionValue: Number(condition[2]) as 0 | 1, target: ref(condition[4], true) });
+      addGate({ ...base(), type: condition[3] === "x" ? "COND_X" : "COND_Z", conditionBit: ref(condition[1], false), conditionValue: Number(condition[2]) as 0 | 1, target: ref(condition[4], true) });
       continue;
     }
     const op = /^([a-z][a-z0-9]*)(?:\s*\(([^()]*)\))?\s+(.+?)\s*;$/.exec(statement);
@@ -65,19 +74,19 @@ export function parseOpenQasm(source: string, name = "Imported circuit"): Circui
     const args = operands.split(",").map((s) => s.trim());
     const single = ["x", "y", "z", "h", "s", "sdg", "t", "tdg"] as const;
     if ((single as readonly string[]).includes(mnemonic) && parameter === undefined && args.length === 1) {
-      gates.push({ ...base(), type: mnemonic.toUpperCase() as Uppercase<typeof single[number]>, target: ref(args[0], true) });
+      addGate({ ...base(), type: mnemonic.toUpperCase() as Uppercase<typeof single[number]>, target: ref(args[0], true) });
     } else if (["rx", "ry", "rz"].includes(mnemonic) && parameter !== undefined && args.length === 1) {
       const angle = parseAngle(parameter);
       if (angle === null) fail("Unsupported angle. Use a number or a simple expression such as pi/2.");
-      gates.push({ ...base(), type: mnemonic.toUpperCase() as "RX" | "RY" | "RZ", target: ref(args[0], true), angle: angle! });
+      addGate({ ...base(), type: mnemonic.toUpperCase() as "RX" | "RY" | "RZ", target: ref(args[0], true), angle: angle! });
     } else if (["cx", "cz", "swap"].includes(mnemonic) && parameter === undefined && args.length === 2) {
       const [control, target] = args.map((a) => ref(a, true));
       if (control === target) fail("Gate operands must be distinct.");
-      gates.push({ ...base(), type: mnemonic === "cx" ? "CNOT" : mnemonic === "cz" ? "CZ" : "SWAP", control, target });
+      addGate({ ...base(), type: mnemonic === "cx" ? "CNOT" : mnemonic === "cz" ? "CZ" : "SWAP", control, target });
     } else if (mnemonic === "ccx" && parameter === undefined && args.length === 3) {
       const [control1, control2, target] = args.map((a) => ref(a, true));
       if (new Set([control1, control2, target]).size !== 3) fail("Gate operands must be distinct.");
-      gates.push({ ...base(), type: "CCNOT", control1, control2, target });
+      addGate({ ...base(), type: "CCNOT", control1, control2, target });
     } else {
       fail("Unsupported gate or arguments: " + mnemonic);
     }

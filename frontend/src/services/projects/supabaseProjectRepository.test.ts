@@ -122,6 +122,20 @@ describe('Supabase project repository', () => {
     expect(String(args.p_python_source)).toContain('QuantumCircuit');
   });
 
+  it('rejects an oversized project name before calling the database', async () => {
+    const { client, rpc } = fakeClient({});
+    const circuit = createCircuit('x'.repeat(121), 1);
+    await expect(
+      saveProjectContent(client, {
+        id: circuit.id,
+        name: 'x'.repeat(121),
+        circuit,
+        editingMode: 'visual',
+      }),
+    ).rejects.toThrow(/at most 120 characters/);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it('surfaces a database error such as a blocked write', async () => {
     const { client } = fakeClient({
       rpc: async () => ({

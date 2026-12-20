@@ -1,5 +1,5 @@
 import { generateOpenQasm, generateQiskitPython } from '@/services/codegen/circuitCode';
-import { MAX_QUBITS } from '@/features/circuit/model';
+import { MAX_GATES, MAX_QUBITS } from '@/features/circuit/model';
 import { parseCircuitFile } from '@/services/storage/circuitFiles';
 import type { Circuit as EngineCircuit } from '@/features/circuit/types';
 
@@ -449,6 +449,9 @@ export function normalizeUiCircuit(value: unknown): Circuit | null {
   const qubits = item.qubits as number;
   const classicalBits = item.classicalBits as number;
   if (qubits < 1 || qubits > MAX_QUBITS || classicalBits < 0 || classicalBits > 16) return null;
+  if ((item.gates as unknown[]).length > MAX_GATES) return null;
+  if (Array.isArray(item.quantumRegisters) && item.quantumRegisters.length > qubits) return null;
+  if (Array.isArray(item.classicalRegisters) && item.classicalRegisters.length > classicalBits) return null;
   const quantumRegisters =
     Array.isArray(item.quantumRegisters) && item.quantumRegisters.length
       ? item.quantumRegisters

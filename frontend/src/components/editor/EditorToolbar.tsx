@@ -106,6 +106,7 @@ export function EditorToolbar({
         onChange={(e) => onNameChange(e.target.value)}
         aria-label="Circuit name"
         placeholder="Untitled circuit"
+        maxLength={120}
         data-testid="input-circuit-name"
         className="h-8 w-40 sm:w-48 rounded-lg border border-transparent bg-secondary/50 px-2.5 text-sm font-semibold text-foreground transition-colors hover:border-border focus:border-primary/60 focus:bg-background focus:outline-none"
       />

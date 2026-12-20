@@ -1,4 +1,4 @@
-import { createId, validateCircuit } from "../../features/circuit/model";
+import { createId, MAX_CIRCUIT_NAME_LENGTH, validateCircuit } from "../../features/circuit/model";
 import type { Circuit, SimulationResult } from "../../features/circuit/types";
 import { generateOpenQasm, generateQiskitPython } from "../codegen/circuitCode";
 
@@ -45,6 +45,9 @@ function projectContent(circuit: Circuit, details: ProjectDetails) {
   assertCircuit(circuit);
   const name = details.name.trim();
   if (!name) throw new Error("Project name cannot be empty.");
+  if (name.length > MAX_CIRCUIT_NAME_LENGTH) {
+    throw new Error(`Project name must be at most ${MAX_CIRCUIT_NAME_LENGTH} characters.`);
+  }
   return {
     name,
     description: details.description.trim(),
