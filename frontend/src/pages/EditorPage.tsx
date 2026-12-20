@@ -126,6 +126,7 @@ export function EditorPage({
   }, [rightCollapsed]);
 
   const diagramRef = useRef<SVGSVGElement>(null);
+  const runningRef = useRef(false);
   const loadedQuery = useRef('');
   const history = useRef<Circuit[]>([]);
   const future = useRef<Circuit[]>([]);
@@ -570,6 +571,7 @@ export function EditorPage({
   };
 
   const runSimulation = async () => {
+    if (runningRef.current) return;
     if (!active.gates.length) {
       notify('Add at least one gate before running the simulation.', 'info');
       return;
@@ -579,6 +581,7 @@ export function EditorPage({
       notify(simulatorLimitMessage, 'error');
       return;
     }
+    runningRef.current = true;
     setIsRunning(true);
     setSimulationError('');
     try {
@@ -598,6 +601,7 @@ export function EditorPage({
       setSimulationError(message);
       notify(message, 'error');
     } finally {
+      runningRef.current = false;
       setIsRunning(false);
     }
   };

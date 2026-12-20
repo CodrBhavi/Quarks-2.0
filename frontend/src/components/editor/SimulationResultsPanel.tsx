@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { AlertTriangle, BarChart3, Download, List, Play, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { MAX_SHOTS } from '@/features/circuit/model';
 import type { SimulationResult } from '@/features/circuit/types';
 import {
   buildDownloadName,
@@ -227,9 +228,9 @@ export function SimulationResultsPanel({
               id="shot-count"
               type="number"
               min="1"
-              max="10000"
+              max={MAX_SHOTS}
               value={shots}
-              onChange={(e) => onShotsChange(Math.min(10000, Math.max(1, Number(e.target.value) || 1)))}
+              onChange={(e) => onShotsChange(Math.min(MAX_SHOTS, Math.max(1, Math.trunc(Number(e.target.value)) || 1)))}
               data-testid="input-shot-count"
               className="h-7 w-16 rounded-lg border border-border bg-background px-2 font-mono text-[11px] text-foreground"
             />

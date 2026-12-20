@@ -1,4 +1,4 @@
-import { sortGates, validateCircuit } from "../../features/circuit/model";
+import { MAX_SHOTS, sortGates, validateCircuit } from "../../features/circuit/model";
 import type {
   CircuitGate,
   ComplexAmplitude,
@@ -26,6 +26,29 @@ type WasmSimulator = Awaited<ReturnType<typeof createSimulator>>;
 
 let simulatorPromise: Promise<WasmSimulator> | undefined;
 const loadSimulator = () => (simulatorPromise ??= createSimulator());
+
+export const MAX_TRAJECTORY_WORK = 5_000_000;
+
+/** Reject untrusted or abusive simulation requests before they reach WASM. */
+export function validateSimulationInput(input: SimulationInput): void {
+  const validation = validateCircuit(input.circuit);
+  if (!validation.valid) throw new Error(validation.errors.join("\n"));
+  if (!Number.isInteger(input.shots) || input.shots < 1 || input.shots > MAX_SHOTS) {
+    throw new Error(`Shots must be an integer from 1 to ${MAX_SHOTS}.`);
+  }
+  if (
+    input.seed !== undefined &&
+    (!Number.isSafeInteger(input.seed) || input.seed < 0 || input.seed > 0xffffffff)
+  ) {
+    throw new Error("Simulation seed must be an unsigned 32-bit integer.");
+  }
+  const hasMeasurement = input.circuit.gates.some((gate) => gate.type === "MEASURE");
+  if (hasMeasurement && input.shots * input.circuit.gates.length > MAX_TRAJECTORY_WORK) {
+    throw new Error(
+      `This circuit and shot count exceed the simulation work budget (${MAX_TRAJECTORY_WORK.toLocaleString()} gate-shots). Reduce shots or remove operations.`,
+    );
+  }
+}
 
 const toAmplitudes = (statevector: WasmStatevector): ComplexAmplitude[] =>
   statevector.real.map((re, index) => ({ re, im: statevector.imag[index] ?? 0 }));
@@ -66,8 +89,7 @@ export class QuantumLabWasmAdapter implements SimulationAdapter {
 
   async simulate(input: SimulationInput): Promise<SimulationResult> {
     const started = performance.now();
-    const validation = validateCircuit(input.circuit);
-    if (!validation.valid) throw new Error(validation.errors.join("\n"));
+    validateSimulationInput(input);
     const gates = sortGates(input.circuit.gates);
     if (input.circuit.numQubits > 16) {
       if (supportsProductTensorCircuit(input.circuit.numQubits, gates)) return simulateProductTensorCircuit(input, gates);
